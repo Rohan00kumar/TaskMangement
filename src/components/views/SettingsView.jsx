@@ -1,5 +1,5 @@
-import React, { useState } from 'react';
-import { User, Shield, Download, Upload, RotateCcw, Check, Sun, Moon } from 'lucide-react';
+import React, { useState, useRef } from 'react';
+import { Download, Upload, RotateCcw, Check, Sun, Moon } from 'lucide-react';
 
 export default function SettingsView({
   user,
@@ -7,12 +7,15 @@ export default function SettingsView({
   onToggleTheme,
   onUpdateUser,
   onResetData,
-  onExportData
+  onExportData,
+  onImportData
 }) {
-  const [name, setName] = useState(user?.name || 'Rohan Kumar');
-  const [role, setRole] = useState(user?.role || 'Full Stack Builder & Student');
+  const [name, setName] = useState(user?.name || 'Workspace');
+  const [role, setRole] = useState(user?.role || 'Exam & Course Tracker');
   const [brand, setBrand] = useState(user?.brandName || 'PathFlow');
   const [savedMsg, setSavedMsg] = useState(false);
+  const [importMsg, setImportMsg] = useState('');
+  const importInputRef = useRef(null);
 
   const handleSubmit = (e) => {
     e.preventDefault();
@@ -21,6 +24,26 @@ export default function SettingsView({
     }
     setSavedMsg(true);
     setTimeout(() => setSavedMsg(false), 2500);
+  };
+
+  const handleImportFile = (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = (ev) => {
+      try {
+        const parsed = JSON.parse(String(ev.target?.result || '{}'));
+        if (onImportData) {
+          onImportData(parsed);
+          setImportMsg('Backup restored successfully');
+          setTimeout(() => setImportMsg(''), 3000);
+        }
+      } catch {
+        setImportMsg('Invalid JSON backup file');
+      }
+    };
+    reader.readAsText(file);
+    e.target.value = '';
   };
 
   return (
@@ -81,13 +104,13 @@ export default function SettingsView({
       {/* Profile Card */}
       <div className="card-panel" style={{ marginBottom: '24px' }}>
         <h3 style={{ fontSize: '16px', fontWeight: '800', marginBottom: '16px', color: 'var(--text-dark)' }}>
-          Profile & Workspace Identity
+          Workspace Identity
         </h3>
 
         <form onSubmit={handleSubmit}>
           <div className="form-row-2">
             <div className="form-group">
-              <label className="form-label">Full Name</label>
+              <label className="form-label">Display Name</label>
               <input
                 type="text"
                 className="form-input"
@@ -96,7 +119,7 @@ export default function SettingsView({
               />
             </div>
             <div className="form-group">
-              <label className="form-label">Role / Subtitle</label>
+              <label className="form-label">Subtitle</label>
               <input
                 type="text"
                 className="form-input"
@@ -107,7 +130,7 @@ export default function SettingsView({
           </div>
 
           <div className="form-group">
-            <label className="form-label">Brand / App Title</label>
+            <label className="form-label">App Title</label>
             <input
               type="text"
               className="form-input"
@@ -119,39 +142,65 @@ export default function SettingsView({
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-end', gap: '12px', marginTop: '10px' }}>
             {savedMsg && (
               <span style={{ fontSize: '12px', color: '#20C978', display: 'flex', alignItems: 'center', gap: '4px', fontWeight: '700' }}>
-                <Check size={14} /> Saved Successfully!
+                <Check size={14} /> Saved
               </span>
             )}
             <button type="submit" className="btn-primary">
-              Save Profile Changes
+              Save Identity
             </button>
           </div>
         </form>
       </div>
 
-      {/* Backup & Reset */}
+      {/* Backup & Restore */}
       <div className="card-panel">
         <h3 style={{ fontSize: '16px', fontWeight: '800', marginBottom: '16px', color: 'var(--text-dark)' }}>
-          Data Backup & Reset
+          Backup & Workspace Data
         </h3>
 
-        <div style={{ display: 'flex', gap: '12px', flexWrap: 'wrap' }}>
+        <div style={{ display: 'flex', gap: '12px', flexWrap: 'wrap', alignItems: 'center' }}>
           <button
+            type="button"
             onClick={onExportData}
             className="btn-secondary"
             style={{ display: 'flex', alignItems: 'center', gap: '6px' }}
           >
             <Download size={14} />
-            Export Workspace Backup (.json)
+            <span>Export Backup (.json)</span>
           </button>
+
+          <input
+            ref={importInputRef}
+            type="file"
+            accept=".json"
+            onChange={handleImportFile}
+            style={{ display: 'none' }}
+          />
           <button
+            type="button"
+            onClick={() => importInputRef.current?.click()}
+            className="btn-secondary"
+            style={{ display: 'flex', alignItems: 'center', gap: '6px' }}
+          >
+            <Upload size={14} />
+            <span>Import Backup (.json)</span>
+          </button>
+
+          <button
+            type="button"
             onClick={onResetData}
             className="btn-secondary"
             style={{ display: 'flex', alignItems: 'center', gap: '6px', color: '#FF754C' }}
           >
             <RotateCcw size={14} />
-            Reset to Clean Demo Data
+            <span>Clear All Data</span>
           </button>
+
+          {importMsg && (
+            <span style={{ fontSize: '12px', color: '#20C978', fontWeight: '700' }}>
+              {importMsg}
+            </span>
+          )}
         </div>
       </div>
     </div>

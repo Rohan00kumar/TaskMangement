@@ -1,35 +1,35 @@
 import React from 'react';
-import { Check, Clock, Bell, CheckCircle2 } from 'lucide-react';
+import { GraduationCap, Radio, BookOpen, Code2 } from 'lucide-react';
 
 export default function StatCards({ stats, onSelectStat }) {
   const cards = [
     {
-      id: 'total',
+      id: 'exams',
       colorClass: 'purple',
-      icon: Check,
-      num: stats?.totalTask || 0,
-      label: 'Total Items'
+      icon: GraduationCap,
+      num: stats?.totalExams || 0,
+      label: 'Target Exams'
     },
     {
-      id: 'in_progress',
-      colorClass: 'cyan',
-      icon: Clock,
-      num: String(stats?.inProgress || 0).padStart(2, '0'),
-      label: 'In Progress'
-    },
-    {
-      id: 'pending',
-      colorClass: 'coral',
-      icon: Bell,
-      num: String(stats?.pending || 0).padStart(2, '0'),
-      label: 'Pending'
-    },
-    {
-      id: 'completed',
+      id: 'live',
       colorClass: 'green',
-      icon: CheckCircle2,
-      num: stats?.completed || 0,
-      label: 'Completed'
+      icon: Radio,
+      num: String(stats?.liveRegistrations || 0).padStart(2, '0'),
+      label: 'Live Forms'
+    },
+    {
+      id: 'courses',
+      colorClass: 'cyan',
+      icon: BookOpen,
+      num: String(stats?.totalCourses || 0).padStart(2, '0'),
+      label: 'Courses'
+    },
+    {
+      id: 'github',
+      colorClass: 'coral',
+      icon: Code2,
+      num: stats?.githubRepos || 0,
+      label: 'GitHub Repos'
     }
   ];
 
@@ -42,10 +42,10 @@ export default function StatCards({ stats, onSelectStat }) {
             key={card.id}
             className={`stat-pill-card ${card.colorClass}`}
             onClick={() => onSelectStat && onSelectStat(card.id)}
-            title={`View ${card.label}`}
+            title={`Open ${card.label}`}
           >
             <div className="stat-pill-icon-wrap">
-              <Icon size={20} strokeWidth={2.6} color="#FFFFFF" />
+              <Icon size={20} strokeWidth={2.5} color="#FFFFFF" />
             </div>
             <div className="stat-pill-info">
               <span className="stat-pill-num">{card.num}</span>
@@ -57,4 +57,3 @@ export default function StatCards({ stats, onSelectStat }) {
     </div>
   );
 }
-

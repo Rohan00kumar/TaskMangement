@@ -1,37 +1,198 @@
-import React, { useState } from 'react';
-import { X, GraduationCap, Rocket, BookOpen, Clock, Sparkles } from 'lucide-react';
-import { OPEN_SYLLABUS_PRESETS, detectSyllabusPreset } from '../../services/openSyllabusService';
+import React, { useState, useEffect, useRef } from 'react';
+import {
+  X,
+  GraduationCap,
+  BookOpen,
+  Clock,
+  Sparkles,
+  Upload,
+  Plus,
+  Check,
+  Trash2
+} from 'lucide-react';
+import {
+  EXAM_CATEGORIES,
+  CATEGORY_SYLLABUS_CHOICES,
+  SYLLABUS_GROUP_OPTIONS,
+  OPEN_SYLLABUS_PRESETS
+} from '../../services/syllabusCatalog';
+import { getRelativeDate } from '../../utils/dateUtils';
 
 export default function AddTaskModal({
   isOpen,
   onClose,
   initialCategory = 'exam',
+  editingExam = null,
   onAddExam,
-  onAddProject,
+  onUpdateExam,
   onAddCourse,
   onAddTimelineEvent
 }) {
-  const [category, setCategory] = useState(initialCategory);
+  const [tab, setTab] = useState(initialCategory);
+  const fileInputRef = useRef(null);
 
   // Exam state
   const [examTitle, setExamTitle] = useState('');
   const [examOrg, setExamOrg] = useState('');
-  const [examCategory, setExamCategory] = useState('PSU'); // "PSU" | "Technical" | "Non Technical" | "Offcampus"
-  const [examDate, setExamDate] = useState('2026-05-20');
-  const [regStart, setRegStart] = useState('2026-03-01');
-  const [regEnd, setRegEnd] = useState('2026-04-10');
-  const [examMode, setExamMode] = useState('Online CBT (Computer Based Test)');
-  const [duration, setDuration] = useState('180 Mins (3 Hours)');
-  const [totalQuestions, setTotalQuestions] = useState('100 Questions');
-  const [negativeMarking, setNegativeMarking] = useState('-0.33 per wrong answer');
-  const [cutoffMarks, setCutoffMarks] = useState('65');
-  const [targetMarks, setTargetMarks] = useState('85');
+  const [examCategory, setExamCategory] = useState('Technical');
+  const [regStart, setRegStart] = useState(getRelativeDate(0));
+  const [regEnd, setRegEnd] = useState(getRelativeDate(20));
+  const [examDate, setExamDate] = useState(getRelativeDate(60));
   const [examTotalMarks, setExamTotalMarks] = useState('100');
+  const [cutoffMarks, setCutoffMarks] = useState('60');
+  const [targetMarks, setTargetMarks] = useState('80');
+  const [examMode, setExamMode] = useState('Online CBT');
+  const [duration, setDuration] = useState('180 Mins');
+  const [totalQuestions, setTotalQuestions] = useState('100 Questions');
+  const [negativeMarking, setNegativeMarking] = useState('-0.33 per wrong');
   const [websiteUrl, setWebsiteUrl] = useState('');
   const [examSubjects, setExamSubjects] = useState([]);
+  const [registrationCompleted, setRegistrationCompleted] = useState(false);
   const [selectedPresetId, setSelectedPresetId] = useState('');
+  const [uploadError, setUploadError] = useState('');
 
-  // Auto-fill preset helper
+  // Custom subject inline builder inside Exam modal
+  const [customSubName, setCustomSubName] = useState('');
+  const [customSubGroup, setCustomSubGroup] = useState('CS Subjects');
+  const [customSubWeight, setCustomSubWeight] = useState('15');
+
+  // Course state
+  const [courseTitle, setCourseTitle] = useState('');
+  const [coursePlatform, setCoursePlatform] = useState('Coursera');
+  const [courseInstructor, setCourseInstructor] = useState('');
+  const [courseCategory, setCourseCategory] = useState('Core CS');
+  const [courseStatus, setCourseStatus] = useState('in_progress');
+  const [courseCertUrl, setCourseCertUrl] = useState('');
+  const [courseNotes, setCourseNotes] = useState('');
+
+  // Milestone Event state
+  const [eventTitle, setEventTitle] = useState('');
+  const [eventTime, setEventTime] = useState('10:00 AM');
+  const [eventTag, setEventTag] = useState('Study');
+  const [eventAccent, setEventAccent] = useState('blue');
+
+  // Reset / hydrate form cleanly whenever modal opens or editingExam changes
+  useEffect(() => {
+    if (!isOpen) return;
+
+    setUploadError('');
+    setSelectedPresetId('');
+
+    if (editingExam) {
+      setTab('exam');
+      setExamTitle(editingExam.title || '');
+      setExamOrg(editingExam.organization || '');
+      setExamCategory(editingExam.category || 'Technical');
+      setRegStart(editingExam.registrationStart || editingExam.regStart || '');
+      setRegEnd(editingExam.registrationEnd || editingExam.regEnd || '');
+      setExamDate(editingExam.examDate || '');
+      setExamTotalMarks(String(editingExam.totalMarks ?? 100));
+      setCutoffMarks(String(editingExam.cutoffMarks ?? 60));
+      setTargetMarks(String(editingExam.targetMarks ?? 80));
+      setExamMode(editingExam.examPattern?.mode || 'Online CBT');
+      setDuration(editingExam.examPattern?.duration || '180 Mins');
+      setTotalQuestions(editingExam.examPattern?.totalQuestions || '100 Questions');
+      setNegativeMarking(editingExam.examPattern?.negativeMarking || '-0.33 per wrong');
+      setWebsiteUrl(editingExam.websiteUrl || '');
+      setRegistrationCompleted(Boolean(editingExam.registrationCompleted));
+      setExamSubjects(Array.isArray(editingExam.subjects) ? editingExam.subjects : []);
+    } else {
+      setTab(initialCategory === 'course' || initialCategory === 'event' ? initialCategory : 'exam');
+      setExamTitle('');
+      setExamOrg('');
+      setExamCategory('Technical');
+      setRegStart(getRelativeDate(0));
+      setRegEnd(getRelativeDate(20));
+      setExamDate(getRelativeDate(60));
+      setExamTotalMarks('100');
+      setCutoffMarks('60');
+      setTargetMarks('80');
+      setExamMode('Online CBT');
+      setDuration('180 Mins');
+      setTotalQuestions('100 Questions');
+      setNegativeMarking('-0.33 per wrong');
+      setWebsiteUrl('');
+      setRegistrationCompleted(false);
+      setExamSubjects([]);
+      setCustomSubName('');
+      setCustomSubGroup('CS Subjects');
+      setCustomSubWeight('15');
+
+      setCourseTitle('');
+      setCoursePlatform('Coursera');
+      setCourseInstructor('');
+      setCourseCategory('Core CS');
+      setCourseStatus('in_progress');
+      setCourseCertUrl('');
+      setCourseNotes('');
+
+      setEventTitle('');
+      setEventTime('10:00 AM');
+      setEventTag('Study');
+      setEventAccent('blue');
+    }
+  }, [isOpen, initialCategory, editingExam]);
+
+  // Keep default custom group aligned when switching exam category
+  useEffect(() => {
+    if (examCategory === 'Non Technical') {
+      setCustomSubGroup('GK & Static');
+    } else {
+      setCustomSubGroup('CS Subjects');
+    }
+  }, [examCategory]);
+
+  if (!isOpen) return null;
+
+  const availableChoices = CATEGORY_SYLLABUS_CHOICES[examCategory] || CATEGORY_SYLLABUS_CHOICES.Technical;
+
+  const handleToggleChoice = (choice) => {
+    const exists = examSubjects.some(
+      (s) => s.name.toLowerCase() === choice.name.toLowerCase()
+    );
+    if (exists) {
+      setExamSubjects((prev) =>
+        prev.filter((s) => s.name.toLowerCase() !== choice.name.toLowerCase())
+      );
+    } else {
+      setExamSubjects((prev) => [
+        ...prev,
+        {
+          id: `sub-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+          name: choice.name,
+          category: choice.category,
+          weightage: choice.defaultWeightage || 15,
+          status: 'to_study'
+        }
+      ]);
+    }
+  };
+
+  const handleAddCustomSubject = () => {
+    if (!customSubName.trim()) return;
+    setExamSubjects((prev) => [
+      ...prev,
+      {
+        id: `sub-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+        name: customSubName.trim(),
+        category: customSubGroup,
+        weightage: Number(customSubWeight) || 10,
+        status: 'to_study'
+      }
+    ]);
+    setCustomSubName('');
+  };
+
+  const handleUpdateSubjectWeight = (id, weight) => {
+    setExamSubjects((prev) =>
+      prev.map((s) => (s.id === id ? { ...s, weightage: Number(weight) || 0 } : s))
+    );
+  };
+
+  const handleRemoveSubject = (id) => {
+    setExamSubjects((prev) => prev.filter((s) => s.id !== id));
+  };
+
   const handleApplyPreset = (preset) => {
     if (!preset) return;
     setExamTitle(preset.name);
@@ -43,124 +204,172 @@ export default function AddTaskModal({
     if (preset.examPattern) {
       setExamMode(preset.examPattern.mode || 'Online CBT');
       setDuration(preset.examPattern.duration || '180 Mins');
-      setTotalQuestions(preset.examPattern.totalQuestions || '100 Qs');
+      setTotalQuestions(preset.examPattern.totalQuestions || '100 Questions');
       setNegativeMarking(preset.examPattern.negativeMarking || '-0.33 per wrong');
     }
-    if (preset.subjects) {
+    if (Array.isArray(preset.subjects)) {
       setExamSubjects(
         preset.subjects.map((s, idx) => ({
           id: `sub-${Date.now()}-${idx}`,
           name: s.name,
-          weightage: s.weightage,
-          status: s.status || 'in_progress'
+          category: s.category || 'CS Subjects',
+          weightage: s.weightage || 10,
+          status: s.status || 'to_study'
         }))
       );
     }
   };
 
-  // Project state
-  const [projTitle, setProjTitle] = useState('');
-  const [projType, setProjType] = useState('current');
-  const [projDomain, setProjDomain] = useState('Full Stack');
-  const [projTechStack, setProjTechStack] = useState('React, Node.js, PostgreSQL');
-  const [projDifficulty, setProjDifficulty] = useState('Intermediate');
-  const [projGithub, setProjGithub] = useState('');
-  const [projLive, setProjLive] = useState('');
+  const handleJsonUpload = (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setUploadError('');
 
-  // Course state
-  const [courseTitle, setCourseTitle] = useState('');
-  const [coursePlatform, setCoursePlatform] = useState('Coursera');
-  const [courseInstructor, setCourseInstructor] = useState('');
-  const [courseCategory, setCourseCategory] = useState('Web Development');
-  const [courseProgress, setCourseProgress] = useState(0);
+    const reader = new FileReader();
+    reader.onload = (ev) => {
+      try {
+        const parsed = JSON.parse(String(ev.target?.result || '{}'));
+        const item = Array.isArray(parsed) ? parsed[0] : parsed;
+        if (!item || typeof item !== 'object') {
+          setUploadError('Invalid JSON structure.');
+          return;
+        }
+        if (item.title || item.name) setExamTitle(item.title || item.name);
+        if (item.organization) setExamOrg(item.organization);
+        if (item.category) setExamCategory(item.category);
+        if (item.registrationStart) setRegStart(item.registrationStart);
+        if (item.registrationEnd) setRegEnd(item.registrationEnd);
+        if (item.examDate) setExamDate(item.examDate);
+        if (item.cutoffMarks !== undefined) setCutoffMarks(String(item.cutoffMarks));
+        if (item.targetMarks !== undefined) setTargetMarks(String(item.targetMarks));
+        if (item.totalMarks !== undefined) setExamTotalMarks(String(item.totalMarks));
+        if (item.websiteUrl) setWebsiteUrl(item.websiteUrl);
+        if (Array.isArray(item.subjects)) {
+          setExamSubjects(
+            item.subjects.map((s, idx) => ({
+              id: `sub-up-${Date.now()}-${idx}`,
+              name: s.name || `Topic ${idx + 1}`,
+              category: s.category || 'General',
+              weightage: Number(s.weightage) || 10,
+              status: s.status || 'to_study'
+            }))
+          );
+        }
+      } catch {
+        setUploadError('Failed to parse JSON file.');
+      }
+    };
+    reader.readAsText(file);
+    e.target.value = '';
+  };
 
-  // Timeline Event state
-  const [eventTitle, setEventTitle] = useState('');
-  const [eventTime, setEventTime] = useState('10:00 AM');
-  const [eventAssignees, setEventAssignees] = useState('Self Focus');
-  const [eventAccent, setEventAccent] = useState('blue');
+  const totalSyllabusWeight = examSubjects.reduce((sum, s) => sum + (Number(s.weightage) || 0), 0);
 
-  if (!isOpen) return null;
+  // Real-time validation constraints
+  const examConstraints = [];
+  if (regStart && regEnd && new Date(regEnd) < new Date(regStart)) {
+    examConstraints.push('Registration end date cannot be earlier than start date.');
+  }
+  if (regEnd && examDate && new Date(examDate) < new Date(regEnd)) {
+    examConstraints.push('Exam date should be on or after the registration closing date.');
+  }
+  const totalNum = Number(examTotalMarks) || 0;
+  const cutoffNum = Number(cutoffMarks) || 0;
+  const targetNum = Number(targetMarks) || 0;
+  if (totalNum > 0 && cutoffNum > totalNum) {
+    examConstraints.push('Cutoff marks cannot exceed Total marks.');
+  }
+  if (totalNum > 0 && targetNum > totalNum) {
+    examConstraints.push('Target score cannot exceed Total marks.');
+  }
+  if (targetNum > 0 && cutoffNum > 0 && targetNum < cutoffNum) {
+    examConstraints.push('Target score is lower than qualifying cutoff.');
+  }
+
+  const handleNormalizeWeights = () => {
+    if (examSubjects.length === 0) return;
+    if (totalSyllabusWeight === 0) {
+      const equal = Math.floor(100 / examSubjects.length);
+      const rem = 100 - equal * examSubjects.length;
+      setExamSubjects((prev) =>
+        prev.map((s, idx) => ({ ...s, weightage: equal + (idx === 0 ? rem : 0) }))
+      );
+      return;
+    }
+    let running = 0;
+    const normalized = examSubjects.map((s, idx) => {
+      if (idx === examSubjects.length - 1) {
+        return { ...s, weightage: Math.max(1, 100 - running) };
+      }
+      const w = Math.max(1, Math.round(((Number(s.weightage) || 0) / totalSyllabusWeight) * 100));
+      running += w;
+      return { ...s, weightage: w };
+    });
+    setExamSubjects(normalized);
+  };
+
+  const hasHardDateError = Boolean(regStart && regEnd && new Date(regEnd) < new Date(regStart));
 
   const handleSubmit = (e) => {
     e.preventDefault();
 
-    if (category === 'exam') {
-      if (!examTitle.trim()) return;
-      onAddExam({
-        id: `exam-${Date.now()}`,
+    if (tab === 'exam') {
+      if (!examTitle.trim() || hasHardDateError) return;
+      const payload = {
+        id: editingExam ? editingExam.id : `exam-${Date.now()}`,
         title: examTitle.trim(),
-        organization: examOrg.trim() || (examCategory === 'PSU' ? 'National PSU' : examCategory === 'Offcampus' ? 'Corporate Drive' : 'Exam Authority'),
+        organization: examOrg.trim() || examCategory,
         category: examCategory,
         examType: `${examCategory} Examination`,
         registrationStart: regStart,
         registrationEnd: regEnd,
         examDate,
-        cutoffMarks: Number(cutoffMarks),
-        targetMarks: Number(targetMarks),
-        totalMarks: Number(examTotalMarks),
+        totalMarks: totalNum || 100,
+        cutoffMarks: cutoffNum,
+        targetMarks: targetNum,
         examPattern: {
           mode: examMode,
           duration,
           totalQuestions,
           negativeMarking
         },
-        marksDistribution: `Technical Core (70%), Aptitude & Foundations (30%)`,
-        status: 'in_preparation',
-        priority: 'high',
+        registrationCompleted,
+        status: registrationCompleted ? 'in_preparation' : 'registering',
         websiteUrl: websiteUrl.trim(),
-        subjects: examSubjects.length > 0 ? examSubjects : [
-          {
-            id: `sub-${Date.now()}-1`,
-            name: 'Core Technical Discipline',
-            weightage: 70,
-            status: 'in_progress'
-          },
-          {
-            id: `sub-${Date.now()}-2`,
-            name: 'General Aptitude & Reasoning',
-            weightage: 30,
-            status: 'to_study'
-          }
-        ]
-      });
-    } else if (category === 'project') {
-      if (!projTitle.trim()) return;
-      onAddProject({
-        id: `proj-${Date.now()}`,
-        title: projTitle.trim(),
-        projectType: projType,
-        domain: projDomain,
-        techStack: projTechStack,
-        difficulty: projDifficulty,
-        status: projType === 'current' ? 'in_progress' : 'ideation',
-        githubUrl: projGithub,
-        liveUrl: projLive,
-        keyFeatures: 'Architecture design, modular clean code, responsive UI.',
-        learningOutcomes: 'Practical application of modern frameworks and tools.'
-      });
-    } else if (category === 'course') {
+        subjects: examSubjects
+      };
+
+      if (editingExam && onUpdateExam) {
+        onUpdateExam(payload);
+      } else if (onAddExam) {
+        onAddExam(payload);
+      }
+    } else if (tab === 'course') {
       if (!courseTitle.trim()) return;
-      onAddCourse({
-        id: `course-${Date.now()}`,
-        title: courseTitle.trim(),
-        platform: coursePlatform,
-        instructor: courseInstructor,
-        category: courseCategory,
-        progress: Number(courseProgress),
-        status: Number(courseProgress) === 100 ? 'completed' : 'in_progress',
-        keyLearnings: 'Key concepts mastered and implemented.'
-      });
-    } else if (category === 'event') {
+      if (onAddCourse) {
+        onAddCourse({
+          id: `course-${Date.now()}`,
+          title: courseTitle.trim(),
+          platform: coursePlatform.trim() || 'Self-Paced',
+          instructor: courseInstructor.trim() || 'Self-Paced',
+          category: courseCategory,
+          status: courseStatus,
+          certificateUrl: courseCertUrl.trim(),
+          keyLearnings: courseNotes.trim()
+        });
+      }
+    } else if (tab === 'event') {
       if (!eventTitle.trim()) return;
-      onAddTimelineEvent({
-        id: `ev-${Date.now()}`,
-        title: eventTitle.trim(),
-        time: eventTime,
-        assignees: eventAssignees,
-        accent: eventAccent,
-        completed: false
-      });
+      if (onAddTimelineEvent) {
+        onAddTimelineEvent({
+          id: `ev-${Date.now()}`,
+          title: eventTitle.trim(),
+          time: eventTime,
+          tag: eventTag.trim() || 'Focus',
+          accent: eventAccent,
+          completed: false
+        });
+      }
     }
 
     onClose();
@@ -168,62 +377,63 @@ export default function AddTaskModal({
 
   return (
     <div className="modal-overlay" onClick={onClose}>
-      <div className="modal-content-card" style={{ maxWidth: '640px' }} onClick={(e) => e.stopPropagation()}>
+      <div
+        className="modal-content-card"
+        style={{ maxWidth: '720px', maxHeight: '92vh', overflowY: 'auto' }}
+        onClick={(e) => e.stopPropagation()}
+      >
         <div className="modal-header">
-          <h3 className="modal-title">Add Item</h3>
-          <button className="modal-close-btn" onClick={onClose}>
+          <h3 className="modal-title">
+            {editingExam ? 'Edit Exam & Syllabus' : 'Add to Workspace'}
+          </h3>
+          <button type="button" className="modal-close-btn" onClick={onClose}>
             <X size={18} />
           </button>
         </div>
 
-        {/* Category Picker Tabs */}
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '8px' }}>
-          {[
-            { id: 'exam', label: 'Target Exam', icon: GraduationCap },
-            { id: 'project', label: 'Project', icon: Rocket },
-            { id: 'course', label: 'Course', icon: BookOpen },
-            { id: 'event', label: 'Schedule Event', icon: Clock }
-          ].map((tab) => {
-            const Icon = tab.icon;
-            const isSel = category === tab.id;
-            return (
-              <button
-                key={tab.id}
-                type="button"
-                className={`tab-pill-btn ${isSel ? 'active' : ''}`}
-                style={{
-                  display: 'flex',
-                  flexDirection: 'column',
-                  alignItems: 'center',
-                  gap: '4px',
-                  padding: '8px 4px',
-                  fontSize: '11px'
-                }}
-                onClick={() => setCategory(tab.id)}
-              >
-                <Icon size={16} />
-                <span>{tab.label}</span>
-              </button>
-            );
-          })}
-        </div>
+        {/* Category Tabs (Only shown when creating new item) */}
+        {!editingExam && (
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '8px' }}>
+            {[
+              { id: 'exam', label: 'Exam', icon: GraduationCap },
+              { id: 'course', label: 'Course', icon: BookOpen },
+              { id: 'event', label: 'Milestone', icon: Clock }
+            ].map((item) => {
+              const Icon = item.icon;
+              const isSel = tab === item.id;
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  className={`tab-pill-btn ${isSel ? 'active' : ''}`}
+                  style={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    gap: '6px',
+                    padding: '9px 6px',
+                    fontSize: '12px'
+                  }}
+                  onClick={() => setTab(item.id)}
+                >
+                  <Icon size={15} />
+                  <span>{item.label}</span>
+                </button>
+              );
+            })}
+          </div>
+        )}
 
-        {/* Dynamic Form */}
-        <form onSubmit={handleSubmit}>
-          {category === 'exam' && (
+        <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
+          {tab === 'exam' && (
             <>
-              {/* Open-Source Syllabus & Weightage Auto-Populator */}
-              <div className="open-syllabus-autobar" style={{ marginBottom: '16px' }}>
+              {/* Quick Preset & JSON Upload Bar */}
+              <div className="open-syllabus-autobar">
                 <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                  <Sparkles size={16} color="var(--primary)" />
-                  <div style={{ display: 'flex', flexDirection: 'column' }}>
-                    <span style={{ fontSize: '11.5px', fontWeight: '800', color: 'var(--text-dark)' }}>
-                      Auto-Fill Syllabus & Weightages from Open Database
-                    </span>
-                    <span style={{ fontSize: '10.5px', color: 'var(--text-muted)' }}>
-                      Loads verified subjects, weightages, cutoff benchmarks, and patterns
-                    </span>
-                  </div>
+                  <Sparkles size={15} color="var(--primary)" />
+                  <span style={{ fontSize: '11.5px', fontWeight: '700', color: 'var(--text-dark)' }}>
+                    Quick Fill or Upload Exam JSON
+                  </span>
                 </div>
 
                 <div style={{ display: 'flex', gap: '8px', alignItems: 'center', flexWrap: 'wrap' }}>
@@ -237,75 +447,125 @@ export default function AddTaskModal({
                       if (found) handleApplyPreset(found);
                     }}
                   >
-                    <option value="">Select Open-Source Exam Syllabus...</option>
+                    <option value="">Select preset template...</option>
                     {OPEN_SYLLABUS_PRESETS.map((p) => (
                       <option key={p.id} value={p.id}>
                         {p.name}
                       </option>
                     ))}
                   </select>
+
+                  <input
+                    ref={fileInputRef}
+                    type="file"
+                    accept=".json"
+                    onChange={handleJsonUpload}
+                    style={{ display: 'none' }}
+                  />
+                  <button
+                    type="button"
+                    className="btn-secondary"
+                    style={{ padding: '6px 10px', fontSize: '11px', display: 'inline-flex', alignItems: 'center', gap: '5px' }}
+                    onClick={() => fileInputRef.current?.click()}
+                  >
+                    <Upload size={12} />
+                    <span>Upload JSON</span>
+                  </button>
                 </div>
               </div>
 
-              {examSubjects.length > 0 && (
-                <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap', marginBottom: '14px' }}>
-                  <span style={{ fontSize: '10.5px', fontWeight: '800', color: 'var(--primary)' }}>
-                    Auto-Loaded {examSubjects.length} Subjects:
-                  </span>
-                  {examSubjects.slice(0, 4).map((s) => (
-                    <span key={s.id} className="minimal-weight-tag" style={{ fontSize: '10px' }}>
-                      {s.name} ({s.weightage}%)
-                    </span>
-                  ))}
-                  {examSubjects.length > 4 && (
-                    <span style={{ fontSize: '10px', color: 'var(--text-muted)' }}>
-                      +{examSubjects.length - 4} more
-                    </span>
-                  )}
-                </div>
+              {uploadError && (
+                <span style={{ fontSize: '11px', color: '#FF754C', fontWeight: '700' }}>
+                  {uploadError}
+                </span>
               )}
 
+              {/* Name, Category & Organization */}
               <div className="form-row-2">
                 <div className="form-group">
-                  <label className="form-label">Exam Title *</label>
+                  <label className="form-label">Exam Name *</label>
                   <input
                     type="text"
                     required
-                    placeholder="e.g. ISRO Scientist 'SC', TCS NQT, UPSC CSE..."
+                    placeholder="e.g. GATE CS, SSC CGL, ISRO ICRB, TCS NQT"
                     value={examTitle}
                     onChange={(e) => setExamTitle(e.target.value)}
                     className="form-input"
                   />
                 </div>
                 <div className="form-group">
-                  <label className="form-label">Conducting Organization</label>
-                  <input
-                    type="text"
-                    placeholder="e.g. ISRO, TCS, UPSC, IIT Roorkee"
-                    value={examOrg}
-                    onChange={(e) => setExamOrg(e.target.value)}
-                    className="form-input"
-                  />
-                </div>
-              </div>
-
-              {/* Major 4 Exam Categories */}
-              <div className="form-row-2">
-                <div className="form-group">
-                  <label className="form-label">Exam Category *</label>
+                  <label className="form-label">Category *</label>
                   <select
                     value={examCategory}
                     onChange={(e) => setExamCategory(e.target.value)}
                     className="form-select"
                   >
-                    <option value="PSU">PSU Recruitment (ISRO, BARC, DRDO, ONGC)</option>
-                    <option value="Technical">Technical & GATE (GATE CS/DA, AWS, LeetCode)</option>
-                    <option value="Non Technical">Non-Technical Govt (UPSC, SSC CGL, Banking)</option>
-                    <option value="Offcampus">Offcampus Drives (TCS NQT, HackWithInfy, Amazon)</option>
+                    {EXAM_CATEGORIES.map((c) => (
+                      <option key={c.id} value={c.id}>
+                        {c.label}
+                      </option>
+                    ))}
                   </select>
                 </div>
+              </div>
+
+              <div className="form-row-2">
                 <div className="form-group">
-                  <label className="form-label">Exam Scheduled Date</label>
+                  <label className="form-label">Organization / Body</label>
+                  <input
+                    type="text"
+                    placeholder="e.g. IIT, SSC, ISRO, TCS"
+                    value={examOrg}
+                    onChange={(e) => setExamOrg(e.target.value)}
+                    className="form-input"
+                  />
+                </div>
+                <div className="form-group">
+                  <label className="form-label">Registration Form Status</label>
+                  <select
+                    value={registrationCompleted ? 'completed' : 'pending'}
+                    onChange={(e) => setRegistrationCompleted(e.target.value === 'completed')}
+                    className="form-select"
+                  >
+                    <option value="pending">Pending / Open to Apply</option>
+                    <option value="completed">Registration Completed</option>
+                  </select>
+                </div>
+              </div>
+
+              <div className="form-group">
+                <label className="form-label">Official Portal URL</label>
+                <input
+                  type="url"
+                  placeholder="https://..."
+                  value={websiteUrl}
+                  onChange={(e) => setWebsiteUrl(e.target.value)}
+                  className="form-input"
+                />
+              </div>
+
+              {/* Dates: Registration Start, Registration End, Exam Date */}
+              <div className="form-row-3">
+                <div className="form-group">
+                  <label className="form-label">Registration Start</label>
+                  <input
+                    type="date"
+                    value={regStart}
+                    onChange={(e) => setRegStart(e.target.value)}
+                    className="form-input"
+                  />
+                </div>
+                <div className="form-group">
+                  <label className="form-label">Registration End</label>
+                  <input
+                    type="date"
+                    value={regEnd}
+                    onChange={(e) => setRegEnd(e.target.value)}
+                    className="form-input"
+                  />
+                </div>
+                <div className="form-group">
+                  <label className="form-label">Exam Date</label>
                   <input
                     type="date"
                     value={examDate}
@@ -315,76 +575,7 @@ export default function AddTaskModal({
                 </div>
               </div>
 
-              {/* Registration Dates */}
-              <div className="form-row-2">
-                <div className="form-group">
-                  <label className="form-label">Registration Opening Date</label>
-                  <input
-                    type="date"
-                    value={regStart}
-                    onChange={(e) => setRegStart(e.target.value)}
-                    className="form-input"
-                  />
-                </div>
-                <div className="form-group">
-                  <label className="form-label">Registration Closing / Last Date</label>
-                  <input
-                    type="date"
-                    value={regEnd}
-                    onChange={(e) => setRegEnd(e.target.value)}
-                    className="form-input"
-                  />
-                </div>
-              </div>
-
-              {/* Pattern Specifications */}
-              <div className="form-row-2">
-                <div className="form-group">
-                  <label className="form-label">Exam Mode & Platform</label>
-                  <input
-                    type="text"
-                    placeholder="e.g. Online CBT / Offline OMR / Proctored"
-                    value={examMode}
-                    onChange={(e) => setExamMode(e.target.value)}
-                    className="form-input"
-                  />
-                </div>
-                <div className="form-group">
-                  <label className="form-label">Duration</label>
-                  <input
-                    type="text"
-                    placeholder="e.g. 180 Mins (3h) / 120 Mins"
-                    value={duration}
-                    onChange={(e) => setDuration(e.target.value)}
-                    className="form-input"
-                  />
-                </div>
-              </div>
-
-              <div className="form-row-2">
-                <div className="form-group">
-                  <label className="form-label">Total Questions</label>
-                  <input
-                    type="text"
-                    placeholder="e.g. 65 MCQs & NATs / 100 Qs"
-                    value={totalQuestions}
-                    onChange={(e) => setTotalQuestions(e.target.value)}
-                    className="form-input"
-                  />
-                </div>
-                <div className="form-group">
-                  <label className="form-label">Negative Marking Scheme</label>
-                  <input
-                    type="text"
-                    placeholder="e.g. -0.33 per wrong / No negative"
-                    value={negativeMarking}
-                    onChange={(e) => setNegativeMarking(e.target.value)}
-                    className="form-input"
-                  />
-                </div>
-              </div>
-
-              {/* Marks & Cutoff Benchmarks */}
+              {/* Marks & Cutoff */}
               <div className="form-row-3">
                 <div className="form-group">
                   <label className="form-label">Total Marks</label>
@@ -396,9 +587,10 @@ export default function AddTaskModal({
                   />
                 </div>
                 <div className="form-group">
-                  <label className="form-label">Past Cutoff</label>
+                  <label className="form-label">Cutoff Marks</label>
                   <input
                     type="number"
+                    step="0.5"
                     value={cutoffMarks}
                     onChange={(e) => setCutoffMarks(e.target.value)}
                     className="form-input"
@@ -408,6 +600,7 @@ export default function AddTaskModal({
                   <label className="form-label">Target Score</label>
                   <input
                     type="number"
+                    step="0.5"
                     value={targetMarks}
                     onChange={(e) => setTargetMarks(e.target.value)}
                     className="form-input"
@@ -415,100 +608,193 @@ export default function AddTaskModal({
                 </div>
               </div>
 
-              <div className="form-group">
-                <label className="form-label">Official Portal / Notification URL</label>
-                <input
-                  type="url"
-                  placeholder="https://..."
-                  value={websiteUrl}
-                  onChange={(e) => setWebsiteUrl(e.target.value)}
-                  className="form-input"
-                />
-              </div>
-            </>
-          )}
-
-          {category === 'project' && (
-            <>
-              <div className="form-group">
-                <label className="form-label">Project Title *</label>
-                <input
-                  type="text"
-                  required
-                  placeholder="e.g. AI Code Assistant, Decentralized Verifier..."
-                  value={projTitle}
-                  onChange={(e) => setProjTitle(e.target.value)}
-                  className="form-input"
-                />
-              </div>
-
+              {/* Pattern Specs */}
               <div className="form-row-2">
                 <div className="form-group">
-                  <label className="form-label">Track Type</label>
-                  <select
-                    value={projType}
-                    onChange={(e) => setProjType(e.target.value)}
-                    className="form-select"
-                  >
-                    <option value="current">Active Portfolio Project</option>
-                    <option value="future_idea">Future Project Idea</option>
-                  </select>
+                  <label className="form-label">Mode & Duration</label>
+                  <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px' }}>
+                    <input
+                      type="text"
+                      placeholder="Mode (CBT)"
+                      value={examMode}
+                      onChange={(e) => setExamMode(e.target.value)}
+                      className="form-input"
+                    />
+                    <input
+                      type="text"
+                      placeholder="Duration"
+                      value={duration}
+                      onChange={(e) => setDuration(e.target.value)}
+                      className="form-input"
+                    />
+                  </div>
                 </div>
                 <div className="form-group">
-                  <label className="form-label">Domain</label>
+                  <label className="form-label">Questions & Negative Marking</label>
+                  <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px' }}>
+                    <input
+                      type="text"
+                      placeholder="Total Qs"
+                      value={totalQuestions}
+                      onChange={(e) => setTotalQuestions(e.target.value)}
+                      className="form-input"
+                    />
+                    <input
+                      type="text"
+                      placeholder="Negative"
+                      value={negativeMarking}
+                      onChange={(e) => setNegativeMarking(e.target.value)}
+                      className="form-input"
+                    />
+                  </div>
+                </div>
+              </div>
+
+              {/* Real-time Constraints Banner */}
+              {examConstraints.length > 0 && (
+                <div className="constraint-warning-box">
+                  {examConstraints.map((msg, i) => (
+                    <span key={i} className="constraint-warning-item">{msg}</span>
+                  ))}
+                </div>
+              )}
+
+              {/* Category-Based Syllabus Picker */}
+              <div className="syllabus-builder-box">
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px', flexWrap: 'wrap', gap: '6px' }}>
+                  <span style={{ fontSize: '12px', fontWeight: '800', color: 'var(--text-dark)' }}>
+                    Syllabus Subjects for {examCategory} ({examSubjects.length} Selected)
+                  </span>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                    <span style={{ fontSize: '11px', fontWeight: '700', color: totalSyllabusWeight === 100 ? '#20C978' : totalSyllabusWeight > 100 ? '#FF754C' : 'var(--primary)' }}>
+                      Weight: {totalSyllabusWeight}% {totalSyllabusWeight === 100 ? '(Balanced)' : totalSyllabusWeight > 100 ? `(Over by ${totalSyllabusWeight - 100}%)` : `(${100 - totalSyllabusWeight}% remaining)`}
+                    </span>
+                    {examSubjects.length > 0 && totalSyllabusWeight !== 100 && (
+                      <button
+                        type="button"
+                        onClick={handleNormalizeWeights}
+                        className="btn-add-mini"
+                        style={{ padding: '3px 8px', fontSize: '10.5px' }}
+                      >
+                        Balance 100%
+                      </button>
+                    )}
+                  </div>
+                </div>
+
+                {/* One-click Subject Choice Chips */}
+                <div className="syllabus-choices-grid">
+                  {availableChoices.map((choice) => {
+                    const isSelected = examSubjects.some(
+                      (s) => s.name.toLowerCase() === choice.name.toLowerCase()
+                    );
+                    return (
+                      <button
+                        key={choice.name}
+                        type="button"
+                        onClick={() => handleToggleChoice(choice)}
+                        className={`syllabus-choice-chip ${isSelected ? 'selected' : ''}`}
+                      >
+                        {isSelected && <Check size={12} />}
+                        <span>{choice.name}</span>
+                        <span className="choice-cat-badge">{choice.category}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+
+                {/* Custom Subject Adder */}
+                <div className="custom-subject-row">
                   <input
                     type="text"
-                    value={projDomain}
-                    onChange={(e) => setProjDomain(e.target.value)}
+                    placeholder="Add custom topic (e.g. Polity, Cloud, ML)..."
+                    value={customSubName}
+                    onChange={(e) => setCustomSubName(e.target.value)}
                     className="form-input"
+                    style={{ flex: 2, minWidth: '140px' }}
                   />
-                </div>
-              </div>
-
-              <div className="form-group">
-                <label className="form-label">Tech Stack (comma separated)</label>
-                <input
-                  type="text"
-                  placeholder="e.g. React, Node.js, Docker, PostgreSQL"
-                  value={projTechStack}
-                  onChange={(e) => setProjTechStack(e.target.value)}
-                  className="form-input"
-                />
-              </div>
-
-              <div className="form-row-2">
-                <div className="form-group">
-                  <label className="form-label">GitHub URL</label>
+                  <select
+                    value={customSubGroup}
+                    onChange={(e) => setCustomSubGroup(e.target.value)}
+                    className="form-select"
+                    style={{ flex: 1, minWidth: '110px' }}
+                  >
+                    {SYLLABUS_GROUP_OPTIONS.map((grp) => (
+                      <option key={grp} value={grp}>
+                        {grp}
+                      </option>
+                    ))}
+                  </select>
                   <input
-                    type="url"
-                    placeholder="https://github.com/..."
-                    value={projGithub}
-                    onChange={(e) => setProjGithub(e.target.value)}
+                    type="number"
+                    min="1"
+                    max="100"
+                    value={customSubWeight}
+                    onChange={(e) => setCustomSubWeight(e.target.value)}
                     className="form-input"
+                    style={{ width: '70px' }}
+                    title="Weightage %"
                   />
+                  <button
+                    type="button"
+                    className="btn-secondary"
+                    onClick={handleAddCustomSubject}
+                    style={{ padding: '8px 12px', display: 'inline-flex', alignItems: 'center', gap: '4px' }}
+                  >
+                    <Plus size={14} />
+                    <span>Add</span>
+                  </button>
                 </div>
-                <div className="form-group">
-                  <label className="form-label">Live Preview URL</label>
-                  <input
-                    type="url"
-                    placeholder="https://..."
-                    value={projLive}
-                    onChange={(e) => setProjLive(e.target.value)}
-                    className="form-input"
-                  />
-                </div>
+
+                {/* Selected Subjects & Weightages List */}
+                {examSubjects.length > 0 && (
+                  <div className="selected-subjects-list">
+                    {examSubjects.map((s) => (
+                      <div key={s.id} className="selected-subject-item">
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flex: 1, minWidth: 0 }}>
+                          <span className="minimal-topic-chip" style={{ fontSize: '10px' }}>
+                            {s.category || 'General'}
+                          </span>
+                          <span style={{ fontSize: '12px', fontWeight: '700', color: 'var(--text-dark)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                            {s.name}
+                          </span>
+                        </div>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                          <input
+                            type="number"
+                            min="1"
+                            max="100"
+                            value={s.weightage}
+                            onChange={(e) => handleUpdateSubjectWeight(s.id, e.target.value)}
+                            className="form-input"
+                            style={{ width: '64px', padding: '4px 8px', fontSize: '11.5px', textAlign: 'center' }}
+                          />
+                          <span style={{ fontSize: '11px', color: 'var(--text-muted)', fontWeight: '700' }}>%</span>
+                          <button
+                            type="button"
+                            onClick={() => handleRemoveSubject(s.id)}
+                            className="minimal-del-btn"
+                            title="Remove"
+                          >
+                            <Trash2 size={13} />
+                          </button>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
               </div>
             </>
           )}
 
-          {category === 'course' && (
+          {tab === 'course' && (
             <>
               <div className="form-group">
-                <label className="form-label">Course / Certification Title *</label>
+                <label className="form-label">Course Title *</label>
                 <input
                   type="text"
                   required
-                  placeholder="e.g. Machine Learning Specialization, Docker Deep Dive..."
+                  placeholder="e.g. System Design Fundamentals, Operating Systems..."
                   value={courseTitle}
                   onChange={(e) => setCourseTitle(e.target.value)}
                   className="form-input"
@@ -517,9 +803,10 @@ export default function AddTaskModal({
 
               <div className="form-row-2">
                 <div className="form-group">
-                  <label className="form-label">Platform</label>
+                  <label className="form-label">Platform / Source</label>
                   <input
                     type="text"
+                    placeholder="e.g. Coursera, MIT OCW, YouTube, NPTEL"
                     value={coursePlatform}
                     onChange={(e) => setCoursePlatform(e.target.value)}
                     className="form-input"
@@ -529,6 +816,7 @@ export default function AddTaskModal({
                   <label className="form-label">Instructor</label>
                   <input
                     type="text"
+                    placeholder="e.g. Prof. Name or Channel"
                     value={courseInstructor}
                     onChange={(e) => setCourseInstructor(e.target.value)}
                     className="form-input"
@@ -536,28 +824,67 @@ export default function AddTaskModal({
                 </div>
               </div>
 
+              <div className="form-row-2">
+                <div className="form-group">
+                  <label className="form-label">Category</label>
+                  <select
+                    value={courseCategory}
+                    onChange={(e) => setCourseCategory(e.target.value)}
+                    className="form-select"
+                  >
+                    <option value="Core CS">Core CS</option>
+                    <option value="Web Development">Web Development</option>
+                    <option value="AI & Data Science">AI & Data Science</option>
+                    <option value="Cloud & DevOps">Cloud & DevOps</option>
+                    <option value="Aptitude & Quant">Aptitude & Quant</option>
+                    <option value="General Studies / GK">General Studies / GK</option>
+                  </select>
+                </div>
+                <div className="form-group">
+                  <label className="form-label">Status</label>
+                  <select
+                    value={courseStatus}
+                    onChange={(e) => setCourseStatus(e.target.value)}
+                    className="form-select"
+                  >
+                    <option value="in_progress">In Progress</option>
+                    <option value="completed">Completed</option>
+                  </select>
+                </div>
+              </div>
+
               <div className="form-group">
-                <label className="form-label">Progress: {courseProgress}%</label>
+                <label className="form-label">Certificate or Course URL</label>
                 <input
-                  type="range"
-                  min="0"
-                  max="100"
-                  value={courseProgress}
-                  onChange={(e) => setCourseProgress(e.target.value)}
-                  style={{ width: '100%', accentColor: 'var(--primary)' }}
+                  type="url"
+                  placeholder="https://..."
+                  value={courseCertUrl}
+                  onChange={(e) => setCourseCertUrl(e.target.value)}
+                  className="form-input"
+                />
+              </div>
+
+              <div className="form-group">
+                <label className="form-label">Key Notes / Takeaways</label>
+                <input
+                  type="text"
+                  placeholder="Key modules or topics covered..."
+                  value={courseNotes}
+                  onChange={(e) => setCourseNotes(e.target.value)}
+                  className="form-input"
                 />
               </div>
             </>
           )}
 
-          {category === 'event' && (
+          {tab === 'event' && (
             <>
               <div className="form-group">
-                <label className="form-label">Milestone / Focus Session Title *</label>
+                <label className="form-label">Milestone Title *</label>
                 <input
                   type="text"
                   required
-                  placeholder="e.g. Graph Algorithms Practice, OS Mock Test..."
+                  placeholder="e.g. DSA Graph Revision, Quant Mock Test..."
                   value={eventTitle}
                   onChange={(e) => setEventTitle(e.target.value)}
                   className="form-input"
@@ -567,36 +894,30 @@ export default function AddTaskModal({
               <div className="form-row-3">
                 <div className="form-group">
                   <label className="form-label">Time Slot</label>
-                  <select
-                    value={eventTime}
-                    onChange={(e) => setEventTime(e.target.value)}
-                    className="form-select"
-                  >
-                    <option value="10:00 AM">10:00 AM</option>
-                    <option value="11:30 AM">11:30 AM</option>
-                    <option value="02:00 PM">02:00 PM</option>
-                    <option value="04:30 PM">04:30 PM</option>
-                    <option value="06:00 PM">06:00 PM</option>
-                    <option value="08:00 PM">08:00 PM</option>
-                  </select>
-                </div>
-                <div className="form-group">
-                  <label className="form-label">Assignees</label>
                   <input
                     type="text"
-                    value={eventAssignees}
-                    onChange={(e) => setEventAssignees(e.target.value)}
+                    value={eventTime}
+                    onChange={(e) => setEventTime(e.target.value)}
                     className="form-input"
                   />
                 </div>
                 <div className="form-group">
-                  <label className="form-label">Color Accent</label>
+                  <label className="form-label">Tag</label>
+                  <input
+                    type="text"
+                    value={eventTag}
+                    onChange={(e) => setEventTag(e.target.value)}
+                    className="form-input"
+                  />
+                </div>
+                <div className="form-group">
+                  <label className="form-label">Accent</label>
                   <select
                     value={eventAccent}
                     onChange={(e) => setEventAccent(e.target.value)}
                     className="form-select"
                   >
-                    <option value="blue">Blue</option>
+                    <option value="blue">Purple</option>
                     <option value="coral">Coral</option>
                     <option value="cyan">Cyan</option>
                     <option value="green">Green</option>
@@ -610,8 +931,13 @@ export default function AddTaskModal({
             <button type="button" className="btn-secondary" onClick={onClose}>
               Cancel
             </button>
-            <button type="submit" className="btn-primary">
-              Create Item
+            <button
+              type="submit"
+              className="btn-primary"
+              disabled={tab === 'exam' && hasHardDateError}
+              style={tab === 'exam' && hasHardDateError ? { opacity: 0.5, cursor: 'not-allowed' } : undefined}
+            >
+              {editingExam ? 'Save Changes' : 'Save Item'}
             </button>
           </div>
         </form>

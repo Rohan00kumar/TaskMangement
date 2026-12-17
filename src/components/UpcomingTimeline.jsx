@@ -1,11 +1,12 @@
 import React from 'react';
-import { CheckCircle2, Circle, Plus, Clock } from 'lucide-react';
+import { CheckCircle2, Circle, Plus, Clock, Trash2 } from 'lucide-react';
 
 export default function UpcomingTimeline({
   events = [],
   currentDate = new Date(),
   selectedDay,
   onToggleEvent,
+  onDeleteEvent,
   onAddMilestone
 }) {
   const displayDate = new Date(
@@ -30,6 +31,7 @@ export default function UpcomingTimeline({
         </div>
         {onAddMilestone && (
           <button
+            type="button"
             onClick={onAddMilestone}
             className="btn-add-mini"
             title="Add Milestone"
@@ -40,7 +42,6 @@ export default function UpcomingTimeline({
         )}
       </div>
 
-      {/* Clean Timeline List */}
       <div className="timeline-clean-list">
         {events.map((ev) => {
           const accentColor =
@@ -81,17 +82,32 @@ export default function UpcomingTimeline({
                 </div>
               </div>
 
-              <div
-                className="timeline-accent-strip"
-                style={{ backgroundColor: accentColor }}
-              />
+              <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                {onDeleteEvent && (
+                  <button
+                    type="button"
+                    className="minimal-del-btn"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      onDeleteEvent(ev.id);
+                    }}
+                    title="Delete milestone"
+                  >
+                    <Trash2 size={13} />
+                  </button>
+                )}
+                <div
+                  className="timeline-accent-strip"
+                  style={{ backgroundColor: accentColor }}
+                />
+              </div>
             </div>
           );
         })}
 
         {events.length === 0 && (
           <div className="timeline-empty-state">
-            No milestones scheduled for this day. Click Add to schedule one!
+            No milestones added yet. Click Add to schedule a study session.
           </div>
         )}
       </div>

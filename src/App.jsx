@@ -1,6 +1,15 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import confetti from 'canvas-confetti';
-import { initialData } from './data/initialData';
+import {
+  STORAGE_KEY,
+  loadWorkspace,
+  saveWorkspace,
+  clearWorkspace,
+  sanitizeWorkspace,
+  loadTheme,
+  saveTheme
+} from './services/storageService';
+import { isRegistrationLive } from './utils/dateUtils';
 
 // Layout & Navigation
 import Sidebar from './components/Sidebar';
@@ -9,9 +18,8 @@ import Header from './components/Header';
 // Views
 import DashboardView from './components/views/DashboardView';
 import ExamsView from './components/views/ExamsView';
-import ProjectsView from './components/views/ProjectsView';
 import CoursesView from './components/views/CoursesView';
-import TrackingView from './components/views/TrackingView';
+import GithubView from './components/views/GithubView';
 import SettingsView from './components/views/SettingsView';
 
 // Modals
@@ -19,72 +27,78 @@ import AddTaskModal from './components/modals/AddTaskModal';
 import SubjectManagerModal from './components/modals/SubjectManagerModal';
 import ExamDetailModal from './components/modals/ExamDetailModal';
 
-const STORAGE_KEY = 'pathflow_workspace_data_v5';
-const THEME_KEY = 'pathflow_theme_mode';
-
 export default function App() {
-  // Theme state: 'light' | 'dark'
-  const [theme, setTheme] = useState(() => {
-    try {
-      return localStorage.getItem(THEME_KEY) || 'light';
-    } catch {
-      return 'light';
-    }
-  });
+  const [theme, setTheme] = useState(loadTheme);
+  const [data, setData] = useState(loadWorkspace);
 
-  // Load state from localStorage or initial seed
-  const [data, setData] = useState(() => {
-    try {
-      const saved = localStorage.getItem(STORAGE_KEY);
-      if (saved) return JSON.parse(saved);
-    } catch (err) {
-      console.warn('Failed to parse saved state:', err);
-    }
-    return initialData;
-  });
-
-  // Active view tab
+  // Active view tab: 'dashboard' | 'exams' | 'courses' | 'github' | 'settings'
   const [activeTab, setActiveTab] = useState('dashboard');
   const [searchTerm, setSearchTerm] = useState('');
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
 
-  // Dynamic Calendar Navigation state (Current Date object)
+  // Dynamic Calendar Navigation state
   const [calendarDate, setCalendarDate] = useState(() => new Date());
   const [selectedDay, setSelectedDay] = useState(() => new Date().getDate());
 
-  // Modals state
+  // Modals state (ID-driven to prevent stale snapshot bugs)
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
   const [addModalInitialCategory, setAddModalInitialCategory] = useState('exam');
-  const [subjectManagerExam, setSubjectManagerExam] = useState(null);
-  const [selectedExamForDetail, setSelectedExamForDetail] = useState(null);
+  const [editingExamId, setEditingExamId] = useState(null);
+  const [subjectManagerExamId, setSubjectManagerExamId] = useState(null);
+  const [detailExamId, setDetailExamId] = useState(null);
 
-  // Sync Theme to body class and localStorage
+  const editingExam = useMemo(
+    () => (data.exams || []).find((e) => e.id === editingExamId) || null,
+    [data.exams, editingExamId]
+  );
+
+  const subjectManagerExam = useMemo(
+    () => (data.exams || []).find((e) => e.id === subjectManagerExamId) || null,
+    [data.exams, subjectManagerExamId]
+  );
+
+  const detailExam = useMemo(
+    () => (data.exams || []).find((e) => e.id === detailExamId) || null,
+    [data.exams, detailExamId]
+  );
+
+  // Sync Theme
   useEffect(() => {
-    try {
-      localStorage.setItem(THEME_KEY, theme);
-      if (theme === 'dark') {
-        document.body.classList.add('dark-theme');
-      } else {
-        document.body.classList.remove('dark-theme');
-      }
-    } catch (err) {
-      console.error('Failed to save theme:', err);
+    saveTheme(theme);
+    if (theme === 'dark') {
+      document.body.classList.add('dark-theme');
+    } else {
+      document.body.classList.remove('dark-theme');
     }
   }, [theme]);
 
-  // Toggle Theme handler
   const handleToggleTheme = () => {
     setTheme((prev) => (prev === 'light' ? 'dark' : 'light'));
   };
 
-  // Save data to localStorage whenever data changes
+  // Atomic persistent state setter (writes immediately to localStorage + React state)
+  const commitWorkspace = (updater) => {
+    setData((prev) => {
+      const next = typeof updater === 'function' ? updater(prev) : updater;
+      saveWorkspace(next);
+      return next;
+    });
+  };
+
+  // Cross-tab real-time storage sync
   useEffect(() => {
-    try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
-    } catch (err) {
-      console.error('Failed to save to localStorage:', err);
-    }
-  }, [data]);
+    const handleStorageSync = (e) => {
+      if (e.key === STORAGE_KEY && e.newValue) {
+        try {
+          setData(sanitizeWorkspace(JSON.parse(e.newValue)));
+        } catch {
+          // ignore malformed external event
+        }
+      }
+    };
+    window.addEventListener('storage', handleStorageSync);
+    return () => window.removeEventListener('storage', handleStorageSync);
+  }, []);
 
   // Calendar month navigation
   const handlePrevMonth = () => {
@@ -113,98 +127,98 @@ export default function App() {
     });
   };
 
-  // Tab Title helper
   const tabTitles = {
     dashboard: 'Dashboard',
-    exams: 'Target Exams',
-    projects: 'Projects',
-    courses: 'Courses & Skills',
-    tracking: 'Schedule',
+    exams: 'Exams',
+    courses: 'Courses',
+    github: 'GitHub Code',
     settings: 'Settings'
   };
 
-  // =========================================================================
-  // DYNAMIC STATS (CLEAN KPI METRICS - NO CHARTS OR PROGRESS PERCENTAGES)
-  // =========================================================================
+  // Real-time KPI Metrics derived purely from live stored data
   const dynamicMetrics = useMemo(() => {
     const exams = data.exams || [];
-    const projects = data.projects || [];
     const courses = data.courses || [];
-    const timeline = data.upcomingTimeline || [];
-
-    // Total Count
-    const totalCount = exams.length + projects.length + courses.length + timeline.length;
-
-    // In Progress Count
-    const inProgressCount =
-      exams.filter((e) => e.status === 'registering' || e.status === 'in_preparation').length +
-      projects.filter((p) => p.status === 'in_progress').length +
-      courses.filter((c) => c.status === 'in_progress').length +
-      timeline.filter((t) => !t.completed).length;
-
-    // Pending Count
-    const pendingCount =
-      exams.filter((e) => e.status === 'upcoming').length +
-      projects.filter((p) => p.status === 'ideation').length +
-      courses.filter((c) => c.status === 'wishlist').length;
-
-    // Completed Count
-    const completedCount =
-      exams.filter((e) => e.status === 'completed').length +
-      projects.filter((p) => p.status === 'completed' || p.status === 'deployed').length +
-      courses.filter((c) => c.status === 'completed').length +
-      timeline.filter((t) => t.completed).length;
+    const liveRegistrations = exams.filter((e) =>
+      isRegistrationLive(e.registrationStart || e.regStart, e.registrationEnd || e.regEnd)
+    ).length;
 
     return {
       stats: {
-        totalTask: totalCount,
-        inProgress: inProgressCount,
-        pending: pendingCount,
-        completed: completedCount
+        totalExams: exams.length,
+        liveRegistrations,
+        totalCourses: courses.length,
+        githubRepos: data.github?.profile?.public_repos || 0
       }
     };
   }, [data]);
 
-  // =========================================================================
-  // ACTIONS / HANDLERS
-  // =========================================================================
+  // Modal Open Helpers
   const handleOpenAddModal = (cat = 'exam') => {
+    setEditingExamId(null);
     setAddModalInitialCategory(cat);
     setIsAddModalOpen(true);
   };
 
-  // Target Exams Handlers
+  const handleOpenEditExam = (exam) => {
+    setEditingExamId(exam.id);
+    setAddModalInitialCategory('exam');
+    setIsAddModalOpen(true);
+  };
+
+  // Exam CRUD Handlers
   const handleAddExam = (newExam) => {
-    setData((prev) => ({
+    commitWorkspace((prev) => ({
       ...prev,
-      exams: [newExam, ...prev.exams]
+      exams: [newExam, ...(prev.exams || [])]
     }));
-    confetti({ particleCount: 60, spread: 55, origin: { y: 0.7 } });
+    confetti({ particleCount: 55, spread: 55, origin: { y: 0.7 } });
+  };
+
+  const handleUpdateExam = (updatedExam) => {
+    commitWorkspace((prev) => ({
+      ...prev,
+      exams: (prev.exams || []).map((e) => (e.id === updatedExam.id ? updatedExam : e))
+    }));
   };
 
   const handleDeleteExam = (examId) => {
-    setData((prev) => ({
+    commitWorkspace((prev) => ({
       ...prev,
-      exams: prev.exams.filter((e) => e.id !== examId)
+      exams: (prev.exams || []).filter((e) => e.id !== examId)
+    }));
+  };
+
+  const handleToggleRegistrationStatus = (examId) => {
+    commitWorkspace((prev) => ({
+      ...prev,
+      exams: (prev.exams || []).map((e) => {
+        if (e.id !== examId) return e;
+        const nextCompleted = !e.registrationCompleted;
+        return {
+          ...e,
+          registrationCompleted: nextCompleted,
+          status: nextCompleted ? 'in_preparation' : 'registering'
+        };
+      })
     }));
   };
 
   const handleUpdateExamSubjects = (examId, updatedSubjects) => {
-    setData((prev) => ({
+    commitWorkspace((prev) => ({
       ...prev,
-      exams: prev.exams.map((e) =>
+      exams: (prev.exams || []).map((e) =>
         e.id === examId ? { ...e, subjects: updatedSubjects } : e
       )
     }));
     const completedCount = updatedSubjects.filter((s) => s.status === 'completed').length;
     if (updatedSubjects.length > 0 && completedCount === updatedSubjects.length) {
-      confetti({ particleCount: 90, spread: 70, origin: { y: 0.6 } });
+      confetti({ particleCount: 80, spread: 70, origin: { y: 0.6 } });
     }
   };
 
-  // Import Live Exam from Real-time radar
   const handleImportLiveExam = (liveItem) => {
-    if (data.exams.some((e) => e.title.toLowerCase() === liveItem.title.toLowerCase())) {
+    if ((data.exams || []).some((e) => e.title.toLowerCase() === liveItem.title.toLowerCase())) {
       return;
     }
     const newExam = {
@@ -216,105 +230,105 @@ export default function App() {
       registrationEnd: liveItem.registrationEnd || '',
       examDate: liveItem.examDate || '',
       examPattern: liveItem.examPattern || {
-        mode: "Online CBT",
-        duration: "180 Mins",
-        totalQuestions: "100 Qs",
-        negativeMarking: "-0.25 to -0.33"
+        mode: 'Online CBT',
+        duration: '180 Mins',
+        totalQuestions: '100 Qs',
+        negativeMarking: '-0.33 per wrong'
       },
       cutoffMarks: liveItem.cutoffMarks || 50,
       targetMarks: liveItem.targetMarks || 75,
       totalMarks: liveItem.totalMarks || 100,
-      marksDistribution: liveItem.marksDistribution || 'Core Technical (70%) + General Aptitude (30%)',
-      syllabusSummary: liveItem.syllabusSummary || 'Comprehensive domain syllabus and reasoning aptitude.',
+      syllabusSummary: liveItem.syllabusSummary || '',
       websiteUrl: liveItem.websiteUrl || '',
+      youtubeUrl: liveItem.youtubeUrl || '',
       status: 'registering',
-      subjects: liveItem.subjects && liveItem.subjects.length > 0 ? liveItem.subjects : [
-        { id: `s-${Date.now()}-1`, name: 'Core Domain / Technical', weightage: 70, progress: 15, status: 'in_progress' },
-        { id: `s-${Date.now()}-2`, name: 'General Aptitude & Reasoning', weightage: 30, progress: 30, status: 'in_progress' }
-      ]
+      registrationCompleted: false,
+      subjects: Array.isArray(liveItem.subjects) ? liveItem.subjects : []
     };
 
-    setData((prev) => ({
+    commitWorkspace((prev) => ({
       ...prev,
-      exams: [newExam, ...prev.exams]
+      exams: [newExam, ...(prev.exams || [])]
     }));
-    confetti({ particleCount: 75, spread: 60, origin: { y: 0.6 } });
+    confetti({ particleCount: 65, spread: 60, origin: { y: 0.6 } });
   };
 
-  // Projects Handlers
-  const handleAddProject = (newProject) => {
-    setData((prev) => ({
-      ...prev,
-      projects: [newProject, ...prev.projects]
-    }));
-    confetti({ particleCount: 50, spread: 60, origin: { y: 0.7 } });
-  };
-
-  const handleDeleteProject = (projId) => {
-    setData((prev) => ({
-      ...prev,
-      projects: prev.projects.filter((p) => p.id !== projId)
-    }));
-  };
-
-  // Courses & Skills Handlers
+  // Courses CRUD Handlers
   const handleAddCourse = (newCourse) => {
-    setData((prev) => ({
+    commitWorkspace((prev) => ({
       ...prev,
-      courses: [newCourse, ...prev.courses]
+      courses: [newCourse, ...(prev.courses || [])]
+    }));
+  };
+
+  const handleToggleCourseStatus = (courseId) => {
+    commitWorkspace((prev) => ({
+      ...prev,
+      courses: (prev.courses || []).map((c) =>
+        c.id === courseId
+          ? { ...c, status: c.status === 'completed' ? 'in_progress' : 'completed' }
+          : c
+      )
     }));
   };
 
   const handleDeleteCourse = (courseId) => {
-    setData((prev) => ({
+    commitWorkspace((prev) => ({
       ...prev,
-      courses: prev.courses.filter((c) => c.id !== courseId)
+      courses: (prev.courses || []).filter((c) => c.id !== courseId)
     }));
   };
 
-  const handleAddSkill = (newSkill) => {
-    setData((prev) => ({
-      ...prev,
-      skills: [...prev.skills, newSkill]
-    }));
-  };
-
-  const handleDeleteSkill = (skillId) => {
-    setData((prev) => ({
-      ...prev,
-      skills: prev.skills.filter((s) => s.id !== skillId)
-    }));
-  };
-
-  // Timeline Handlers
+  // Milestones CRUD Handlers
   const handleToggleTimelineEvent = (eventId) => {
-    setData((prev) => ({
+    commitWorkspace((prev) => ({
       ...prev,
-      upcomingTimeline: prev.upcomingTimeline.map((ev) =>
+      milestones: (prev.milestones || []).map((ev) =>
         ev.id === eventId ? { ...ev, completed: !ev.completed } : ev
       )
     }));
   };
 
   const handleAddTimelineEvent = (newEvent) => {
-    setData((prev) => ({
+    commitWorkspace((prev) => ({
       ...prev,
-      upcomingTimeline: [...prev.upcomingTimeline, newEvent]
+      milestones: [...(prev.milestones || []), newEvent]
+    }));
+  };
+
+  const handleDeleteTimelineEvent = (eventId) => {
+    commitWorkspace((prev) => ({
+      ...prev,
+      milestones: (prev.milestones || []).filter((ev) => ev.id !== eventId)
+    }));
+  };
+
+  // GitHub Handlers
+  const handleSaveGithubConfig = (githubConfig) => {
+    commitWorkspace((prev) => ({
+      ...prev,
+      github: githubConfig
+    }));
+  };
+
+  const handleDisconnectGithub = () => {
+    commitWorkspace((prev) => ({
+      ...prev,
+      github: { username: '', token: '', profile: null, lastSynced: null }
     }));
   };
 
   // Settings Handlers
   const handleUpdateUser = (updatedProfile) => {
-    setData((prev) => ({
+    commitWorkspace((prev) => ({
       ...prev,
       user: { ...prev.user, ...updatedProfile }
     }));
   };
 
   const handleResetData = () => {
-    if (window.confirm('Reset all workspace data to clean default demo data?')) {
-      setData(initialData);
-      localStorage.removeItem(STORAGE_KEY);
+    if (window.confirm('Clear all saved exams, courses, milestones, and GitHub settings?')) {
+      setData(clearWorkspace());
     }
   };
 
@@ -324,9 +338,14 @@ export default function App() {
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `pathflow-workspace-${new Date().toISOString().slice(0, 10)}.json`;
+    a.download = `pathflow-backup-${new Date().toISOString().slice(0, 10)}.json`;
     a.click();
     URL.revokeObjectURL(url);
+  };
+
+  const handleImportData = (parsedJson) => {
+    const sanitized = sanitizeWorkspace(parsedJson);
+    commitWorkspace(sanitized);
   };
 
   return (
@@ -336,10 +355,9 @@ export default function App() {
         activeTab={activeTab}
         setActiveTab={setActiveTab}
         user={data.user}
+        githubProfile={data.github?.profile}
         examsCount={data.exams?.length || 0}
-        projectsCount={data.projects?.length || 0}
         coursesCount={data.courses?.length || 0}
-        trackingCount={data.upcomingTimeline?.filter((t) => !t.completed).length || 0}
         onOpenAddTask={() => handleOpenAddModal('exam')}
         isOpenMobile={isMobileMenuOpen}
         onCloseMobile={() => setIsMobileMenuOpen(false)}
@@ -361,57 +379,57 @@ export default function App() {
           onOpenMobileMenu={() => setIsMobileMenuOpen(true)}
         />
 
-        {/* View Switching */}
         {activeTab === 'dashboard' && (
           <DashboardView
             stats={dynamicMetrics.stats}
+            user={data.user}
+            githubProfile={data.github?.profile}
             exams={data.exams}
-            upcomingTimeline={data.upcomingTimeline}
+            upcomingTimeline={data.milestones}
+            searchQuery={searchTerm}
             calendarDate={calendarDate}
             selectedDay={selectedDay}
             onSelectDay={setSelectedDay}
             onPrevMonth={handlePrevMonth}
             onNextMonth={handleNextMonth}
             onToggleTimelineEvent={handleToggleTimelineEvent}
+            onDeleteTimelineEvent={handleDeleteTimelineEvent}
             onNavigateTab={setActiveTab}
             onOpenAddModal={handleOpenAddModal}
-            onViewExam={(exam) => setSelectedExamForDetail(exam)}
+            onViewExam={(exam) => setDetailExamId(exam.id)}
           />
         )}
 
         {activeTab === 'exams' && (
           <ExamsView
             exams={data.exams}
+            globalSearch={searchTerm}
             onOpenAddExam={() => handleOpenAddModal('exam')}
-            onOpenManageSubjects={(exam) => setSubjectManagerExam(exam)}
+            onEditExam={handleOpenEditExam}
+            onOpenManageSubjects={(exam) => setSubjectManagerExamId(exam.id)}
+            onUpdateExamSubjects={handleUpdateExamSubjects}
+            onToggleRegistration={handleToggleRegistrationStatus}
             onDeleteExam={handleDeleteExam}
             onImportLiveExam={handleImportLiveExam}
-          />
-        )}
-
-        {activeTab === 'projects' && (
-          <ProjectsView
-            projects={data.projects}
-            onOpenAddProject={() => handleOpenAddModal('project')}
-            onDeleteProject={handleDeleteProject}
           />
         )}
 
         {activeTab === 'courses' && (
           <CoursesView
             courses={data.courses}
-            skills={data.skills}
+            searchQuery={searchTerm}
             onOpenAddCourse={() => handleOpenAddModal('course')}
-            onAddSkill={handleAddSkill}
+            onToggleCourseStatus={handleToggleCourseStatus}
             onDeleteCourse={handleDeleteCourse}
-            onDeleteSkill={handleDeleteSkill}
           />
         )}
 
-        {activeTab === 'tracking' && (
-          <TrackingView
-            upcomingTimeline={data.upcomingTimeline}
-            onToggleTimelineEvent={handleToggleTimelineEvent}
+        {activeTab === 'github' && (
+          <GithubView
+            githubConfig={data.github}
+            onSaveGithubConfig={handleSaveGithubConfig}
+            onDisconnectGithub={handleDisconnectGithub}
+            globalSearch={searchTerm}
           />
         )}
 
@@ -423,6 +441,7 @@ export default function App() {
             onUpdateUser={handleUpdateUser}
             onResetData={handleResetData}
             onExportData={handleExportData}
+            onImportData={handleImportData}
           />
         )}
       </div>
@@ -430,29 +449,32 @@ export default function App() {
       {/* Modals */}
       <AddTaskModal
         isOpen={isAddModalOpen}
-        onClose={() => setIsAddModalOpen(false)}
+        onClose={() => {
+          setIsAddModalOpen(false);
+          setEditingExamId(null);
+        }}
         initialCategory={addModalInitialCategory}
+        editingExam={editingExam}
         onAddExam={handleAddExam}
-        onAddProject={handleAddProject}
+        onUpdateExam={handleUpdateExam}
         onAddCourse={handleAddCourse}
         onAddTimelineEvent={handleAddTimelineEvent}
       />
 
       <SubjectManagerModal
         isOpen={Boolean(subjectManagerExam)}
-        onClose={() => setSubjectManagerExam(null)}
+        onClose={() => setSubjectManagerExamId(null)}
         exam={subjectManagerExam}
-        onUpdateExamSubjects={(examId, updatedSubs) => {
-          handleUpdateExamSubjects(examId, updatedSubs);
-          setSubjectManagerExam((prev) => (prev ? { ...prev, subjects: updatedSubs } : null));
-        }}
+        onUpdateExamSubjects={handleUpdateExamSubjects}
       />
 
       <ExamDetailModal
-        isOpen={Boolean(selectedExamForDetail)}
-        onClose={() => setSelectedExamForDetail(null)}
-        exam={selectedExamForDetail}
-        onOpenManageSubjects={(exam) => setSubjectManagerExam(exam)}
+        isOpen={Boolean(detailExam)}
+        onClose={() => setDetailExamId(null)}
+        exam={detailExam}
+        onOpenManageSubjects={(exam) => setSubjectManagerExamId(exam.id)}
+        onUpdateExamSubjects={handleUpdateExamSubjects}
+        onToggleRegistration={handleToggleRegistrationStatus}
       />
     </div>
   );

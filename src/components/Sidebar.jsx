@@ -1,10 +1,9 @@
 import React from 'react';
 import {
   LayoutDashboard,
-  Target,
-  BarChart3,
   GraduationCap,
   BookOpen,
+  Code2,
   Settings,
   Plus,
   X
@@ -41,10 +40,9 @@ export default function Sidebar({
   activeTab,
   setActiveTab,
   user,
+  githubProfile,
   examsCount,
-  projectsCount,
   coursesCount,
-  trackingCount,
   onOpenAddTask,
   isOpenMobile,
   onCloseMobile
@@ -52,10 +50,12 @@ export default function Sidebar({
   const navItems = [
     { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard },
     { id: 'exams', label: 'Exams', icon: GraduationCap, badge: examsCount },
-    { id: 'projects', label: 'Projects', icon: BarChart3, badge: projectsCount },
-    { id: 'courses', label: 'Courses & Skills', icon: BookOpen, badge: coursesCount },
-    { id: 'tracking', label: 'Schedule', icon: Target, badge: trackingCount },
+    { id: 'courses', label: 'Courses', icon: BookOpen, badge: coursesCount },
+    { id: 'github', label: 'GitHub Code', icon: Code2 }
   ];
+
+  const displayName = githubProfile?.name || githubProfile?.login || user?.name || 'Workspace';
+  const displaySub = githubProfile?.login ? `@${githubProfile.login}` : (user?.role || 'Exam & Course Tracker');
 
   return (
     <>
@@ -76,6 +76,7 @@ export default function Sidebar({
           </div>
           {isOpenMobile && (
             <button
+              type="button"
               onClick={onCloseMobile}
               style={{ marginLeft: 'auto', background: 'none', border: 'none', cursor: 'pointer', padding: '4px' }}
               title="Close Menu"
@@ -85,8 +86,8 @@ export default function Sidebar({
           )}
         </div>
 
-        {/* Workspaces Label */}
-        <div className="sidebar-section-label">MAIN WORKSPACES</div>
+        {/* Navigation Label */}
+        <div className="sidebar-section-label">WORKSPACE</div>
 
         {/* Primary Navigation */}
         <nav className="sidebar-nav">
@@ -96,6 +97,7 @@ export default function Sidebar({
             return (
               <button
                 key={item.id}
+                type="button"
                 className={`nav-item ${isActive ? 'active' : ''}`}
                 onClick={() => {
                   setActiveTab(item.id);
@@ -114,12 +116,13 @@ export default function Sidebar({
           })}
         </nav>
 
-        {/* Bottom Actions: Add Item and User Card */}
+        {/* Bottom Actions */}
         <div className="sidebar-bottom">
           <button
+            type="button"
             className="btn-add-task-card"
             onClick={onOpenAddTask}
-            title="Add Target Exam, Project, Course or Milestone"
+            title="Add Exam, Course or Milestone"
           >
             <div className="plus-circle">
               <Plus size={16} strokeWidth={2.5} />
@@ -136,25 +139,40 @@ export default function Sidebar({
             title="Workspace Settings & Backups"
           >
             <div className="user-card-content">
-              <div
-                style={{
-                  width: '34px',
-                  height: '34px',
-                  borderRadius: '50%',
-                  background: 'linear-gradient(135deg, #7F70F1 0%, #6C5DD3 100%)',
-                  color: '#fff',
-                  fontWeight: '700',
-                  fontSize: '13px',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center'
-                }}
-              >
-                {user?.name ? user.name.slice(0, 1).toUpperCase() : 'U'}
-              </div>
+              {githubProfile?.avatar_url ? (
+                <img
+                  src={githubProfile.avatar_url}
+                  alt={displayName}
+                  style={{
+                    width: '34px',
+                    height: '34px',
+                    borderRadius: '50%',
+                    objectFit: 'cover',
+                    flexShrink: 0
+                  }}
+                />
+              ) : (
+                <div
+                  style={{
+                    width: '34px',
+                    height: '34px',
+                    borderRadius: '50%',
+                    background: 'linear-gradient(135deg, #7F70F1 0%, #6C5DD3 100%)',
+                    color: '#fff',
+                    fontWeight: '700',
+                    fontSize: '13px',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    flexShrink: 0
+                  }}
+                >
+                  {displayName.slice(0, 1).toUpperCase()}
+                </div>
+              )}
               <div className="user-details">
-                <span className="user-name">{user?.name || 'Student / Builder'}</span>
-                <span className="user-role">{user?.role || 'Personal Workspace'}</span>
+                <span className="user-name">{displayName}</span>
+                <span className="user-role">{displaySub}</span>
               </div>
             </div>
             <Settings size={15} color="#808191" />

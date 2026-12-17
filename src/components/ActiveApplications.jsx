@@ -1,20 +1,30 @@
 import React from 'react';
-import { ExternalLink, Calendar, Clock, FileText, Radio, ArrowRight } from 'lucide-react';
+import { ExternalLink, Calendar, Clock, FileText, Radio, ArrowRight, Plus, CheckCircle2 } from 'lucide-react';
 import { getDaysDiff, isRegistrationLive, formatDisplayDate } from '../utils/dateUtils';
 
 export default function ActiveApplications({
   exams = [],
+  searchQuery = '',
   onViewExam,
+  onAddExam,
   onSeeAll
 }) {
-  // Filter ONLY active application forms where registration is open right now
+  const q = (searchQuery || '').trim().toLowerCase();
+
+  // Strictly show exams whose registration window is currently live
   const liveApplications = exams.filter((exam) => {
-    return isRegistrationLive(exam.registrationStart, exam.registrationEnd);
+    const isLive = isRegistrationLive(exam.registrationStart, exam.registrationEnd);
+    if (!isLive) return false;
+    if (!q) return true;
+    return (
+      (exam.title || '').toLowerCase().includes(q) ||
+      (exam.organization || '').toLowerCase().includes(q) ||
+      (exam.category || '').toLowerCase().includes(q)
+    );
   });
 
   return (
     <div className="card-panel active-apps-panel">
-      {/* Visual Hierarchy Header */}
       <div className="active-apps-header">
         <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
           <div className="live-pulse-badge">
@@ -22,7 +32,7 @@ export default function ActiveApplications({
             <span>Registration Live Now</span>
           </div>
           <span className="live-count-badge">
-            {liveApplications.length} Open {liveApplications.length === 1 ? 'Drive' : 'Drives'}
+            {liveApplications.length} Active {liveApplications.length === 1 ? 'Form' : 'Forms'}
           </span>
         </div>
 
@@ -31,23 +41,20 @@ export default function ActiveApplications({
             type="button"
             className="btn-text-link"
             onClick={onSeeAll}
-            title="Navigate to competitive examination hub"
           >
-            <span>View All Exams</span>
+            <span>All Exams</span>
             <ArrowRight size={13} />
           </button>
         )}
       </div>
 
-      {/* Main Hierarchy Title */}
       <div style={{ marginTop: '10px', marginBottom: '14px' }}>
         <h3 className="section-title">Active Application Forms</h3>
         <span className="section-subtitle">
-          Direct recruitment portals and examination applications currently accepting submissions
+          Exams and drives currently within their open registration window
         </span>
       </div>
 
-      {/* Live Application Cards Grid */}
       <div className="active-apps-grid">
         {liveApplications.map((exam) => {
           const daysToRegEnd = getDaysDiff(exam.registrationEnd);
@@ -60,7 +67,6 @@ export default function ActiveApplications({
 
           return (
             <div key={exam.id} className="active-app-card">
-              {/* Card Top Meta */}
               <div className="active-app-top">
                 <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
                   <span className={`badge-tag ${catColorClass}`}>
@@ -71,52 +77,55 @@ export default function ActiveApplications({
                   </span>
                 </div>
 
-                <span className="deadline-urgent-tag">
-                  <Clock size={11} />
-                  <span>
-                    {daysToRegEnd === 0
-                      ? 'Closes Today'
-                      : daysToRegEnd === 1
-                      ? 'Closes Tomorrow'
-                      : `Closes in ${daysToRegEnd} days`}
+                {exam.registrationCompleted ? (
+                  <span className="reg-status-toggle completed" style={{ padding: '3px 8px', fontSize: '10.5px', cursor: 'default' }}>
+                    <CheckCircle2 size={11} />
+                    <span>Applied</span>
                   </span>
-                </span>
+                ) : (
+                  <span className="deadline-urgent-tag">
+                    <Clock size={11} />
+                    <span>
+                      {daysToRegEnd === 0
+                        ? 'Closes Today'
+                        : daysToRegEnd === 1
+                        ? 'Closes Tomorrow'
+                        : `Closes in ${daysToRegEnd}d`}
+                    </span>
+                  </span>
+                )}
               </div>
 
-              {/* Title */}
               <h4 className="active-app-title">
                 {exam.title}
               </h4>
 
-              {/* Date Metadata Rows (No progress bars, clean typography) */}
               <div className="active-app-dates">
                 <div className="date-metric-tile">
-                  <span className="tile-sublabel">REGISTRATION DEADLINE</span>
+                  <span className="tile-sublabel">REGISTRATION ENDS</span>
                   <span className="tile-mainvalue deadline">
                     {formatDisplayDate(exam.registrationEnd)}
                   </span>
                 </div>
 
                 <div className="date-metric-tile">
-                  <span className="tile-sublabel">EXAM SCHEDULED</span>
+                  <span className="tile-sublabel">EXAM DATE</span>
                   <span className="tile-mainvalue exam">
                     {formatDisplayDate(exam.examDate)}
-                    {daysToExam !== null && daysToExam > 0 && ` (${daysToExam}d left)`}
+                    {daysToExam !== null && daysToExam > 0 && ` (${daysToExam}d)`}
                   </span>
                 </div>
               </div>
 
-              {/* Benchmark Row */}
               <div className="active-app-benchmarks">
                 <span className="bench-pill">
-                  Pattern: {exam.examPattern?.duration || '180m'} CBT
+                  Cutoff: {exam.cutoffMarks || '—'}M
                 </span>
                 <span className="bench-pill target">
-                  Target: {exam.targetMarks || 80}M / {exam.totalMarks || 100}M
+                  Target: {exam.targetMarks || '—'}M / {exam.totalMarks || 100}M
                 </span>
               </div>
 
-              {/* Actions */}
               <div className="active-app-actions">
                 <button
                   type="button"
@@ -134,10 +143,9 @@ export default function ActiveApplications({
                     target="_blank"
                     rel="noreferrer"
                     className="btn-action-outline"
-                    title="Open Official Registration Portal"
                     style={{ padding: '7px 12px', fontSize: '12px', textDecoration: 'none' }}
                   >
-                    <span>Apply Online</span>
+                    <span>Apply</span>
                     <ExternalLink size={12} />
                   </a>
                 )}
@@ -148,22 +156,34 @@ export default function ActiveApplications({
 
         {liveApplications.length === 0 && (
           <div className="active-apps-empty">
-            <Calendar size={32} color="var(--primary)" />
-            <span style={{ fontSize: '13px', fontWeight: '800', marginTop: '6px', color: 'var(--text-dark)' }}>
-              No Application Forms Currently In Open Registration
+            <Calendar size={30} color="var(--primary)" />
+            <span style={{ fontSize: '13px', fontWeight: '800', marginTop: '8px', color: 'var(--text-dark)' }}>
+              No Live Application Forms
             </span>
-            <span style={{ fontSize: '11.5px', color: 'var(--text-muted)', marginTop: '2px' }}>
-              Check Target Exams for upcoming recruitment schedules or sync live open-source radars.
+            <span style={{ fontSize: '11.5px', color: 'var(--text-muted)', marginTop: '3px', maxWidth: '360px' }}>
+              Add an exam with open registration dates or browse the Live Stream in Exams to track active applications.
             </span>
-            {onSeeAll && (
-              <button type="button" className="btn-secondary" onClick={onSeeAll} style={{ marginTop: '12px' }}>
-                Browse Target Exams
-              </button>
-            )}
+            <div style={{ display: 'flex', gap: '8px', marginTop: '12px', flexWrap: 'wrap', justifyContent: 'center' }}>
+              {onAddExam && (
+                <button
+                  type="button"
+                  className="btn-primary"
+                  onClick={onAddExam}
+                  style={{ padding: '7px 14px', fontSize: '12px', display: 'inline-flex', alignItems: 'center', gap: '5px' }}
+                >
+                  <Plus size={14} />
+                  <span>Add Exam</span>
+                </button>
+              )}
+              {onSeeAll && (
+                <button type="button" className="btn-secondary" onClick={onSeeAll} style={{ padding: '7px 14px', fontSize: '12px' }}>
+                  Browse Live Stream
+                </button>
+              )}
+            </div>
           </div>
         )}
       </div>
     </div>
   );
 }
-

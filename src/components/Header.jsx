@@ -60,7 +60,7 @@ export default function Header({
           <Search size={16} color="#808191" />
           <input
             type="text"
-            placeholder="Search exams, projects, skills..."
+            placeholder="Search exams, courses, repositories..."
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
           />

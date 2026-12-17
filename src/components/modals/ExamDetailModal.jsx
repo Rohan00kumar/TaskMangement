@@ -1,64 +1,95 @@
-import React from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   X,
-  Calendar,
-  Clock,
-  Target,
   ExternalLink,
-  Award,
   CheckCircle2,
   Circle,
-  FileText,
-  AlertCircle,
   Layers,
   Video,
   RotateCw,
-  Sparkles,
+  Clock,
   BookOpen
 } from 'lucide-react';
-import { getDaysDiff, formatDisplayDate } from '../../utils/dateUtils';
+import {
+  getLiveCountdown,
+  getRegistrationState,
+  formatDisplayDate
+} from '../../utils/dateUtils';
 
 export default function ExamDetailModal({
   isOpen,
   onClose,
   exam,
-  onOpenManageSubjects
+  onOpenManageSubjects,
+  onUpdateExamSubjects,
+  onToggleRegistration
 }) {
+  const [nowMs, setNowMs] = useState(() => Date.now());
+
+  useEffect(() => {
+    if (!isOpen) return;
+    setNowMs(Date.now());
+    const timer = setInterval(() => setNowMs(Date.now()), 1000);
+    return () => clearInterval(timer);
+  }, [isOpen]);
+
   if (!isOpen || !exam) return null;
 
-  const daysToExam = getDaysDiff(exam.examDate);
-  const daysToRegEnd = getDaysDiff(exam.registrationEnd || exam.regEnd);
+  const regState = getRegistrationState(
+    exam.registrationStart || exam.regStart,
+    exam.registrationEnd || exam.regEnd,
+    exam.registrationCompleted,
+    nowMs
+  );
+  const examCountdown = getLiveCountdown(exam.examDate, nowMs, false);
   const targetBuffer = (exam.targetMarks || 0) - (exam.cutoffMarks || 0);
 
-  // Subjects statistics
   const subjects = exam.subjects || [];
   const totalWeight = subjects.reduce((sum, s) => sum + (Number(s.weightage) || 0), 0);
   const completedCount = subjects.filter((s) => s.status === 'completed').length;
-  const inProgressCount = subjects.filter((s) => s.status === 'in_progress').length;
+
+  const handleCycleTopicStatus = (subId) => {
+    if (!onUpdateExamSubjects) return;
+    const order = ['to_study', 'in_progress', 'completed', 'revision'];
+    const updated = subjects.map((s) => {
+      if (s.id !== subId) return s;
+      const idx = order.indexOf(s.status || 'to_study');
+      return { ...s, status: order[(idx + 1) % order.length] };
+    });
+    onUpdateExamSubjects(exam.id, updated);
+  };
 
   // Category-wise Syllabus Grouping
   const categorizedSubjects = subjects.reduce((acc, sub) => {
-    const cat = sub.category || (exam.category === 'Non Technical' ? 'General Foundations' : 'Core Discipline');
+    const cat = sub.category || (exam.category === 'Non Technical' ? 'GK & Static' : 'CS Subjects');
     if (!acc[cat]) acc[cat] = [];
     acc[cat].push(sub);
     return acc;
   }, {});
 
   const catColor =
-    exam.category === 'PSU' ? '#FF754C' :
-    exam.category === 'Technical' ? '#6C5DD3' :
-    exam.category === 'Offcampus' ? '#00C5FF' : '#20C978';
+    exam.category === 'PSU'
+      ? '#FF754C'
+      : exam.category === 'Technical'
+      ? '#6C5DD3'
+      : exam.category === 'Offcampus'
+      ? '#00C5FF'
+      : '#20C978';
 
   const catBg =
-    exam.category === 'PSU' ? 'var(--pill-coral-bg)' :
-    exam.category === 'Technical' ? 'var(--pill-purple-bg)' :
-    exam.category === 'Offcampus' ? 'var(--pill-cyan-bg)' : 'var(--pill-green-bg)';
+    exam.category === 'PSU'
+      ? 'var(--pill-coral-bg)'
+      : exam.category === 'Technical'
+      ? 'var(--pill-purple-bg)'
+      : exam.category === 'Offcampus'
+      ? 'var(--pill-cyan-bg)'
+      : 'var(--pill-green-bg)';
 
   const pattern = exam.examPattern || {
-    mode: "Online CBT (Computer Based Test)",
-    duration: "180 Mins",
-    totalQuestions: "65-100 Questions",
-    negativeMarking: "-0.33 per wrong answer"
+    mode: 'Online CBT',
+    duration: '180 Mins',
+    totalQuestions: '100 Questions',
+    negativeMarking: '-0.33 per wrong'
   };
 
   return (
@@ -87,46 +118,61 @@ export default function ExamDetailModal({
                 {exam.category}
               </span>
               <span style={{ fontSize: '11.5px', color: 'var(--text-muted)', fontWeight: '600' }}>
-                {exam.organization || exam.examType || 'National Examination'}
+                {exam.organization || 'Competitive Examination'}
               </span>
+              {onToggleRegistration && (
+                <button
+                  type="button"
+                  onClick={() => onToggleRegistration(exam.id)}
+                  className={`reg-status-toggle ${exam.registrationCompleted ? 'completed' : regState.tone}`}
+                  title="Click to toggle Registration Completed"
+                >
+                  {exam.registrationCompleted ? <CheckCircle2 size={12} /> : <Circle size={12} />}
+                  <span>{regState.label}</span>
+                </button>
+              )}
             </div>
             <h2 style={{ fontSize: '20px', fontWeight: '800', color: 'var(--text-dark)', lineHeight: '1.3' }}>
               {exam.title}
             </h2>
           </div>
-          <button className="modal-close-btn" onClick={onClose} title="Close">
+          <button type="button" className="modal-close-btn" onClick={onClose} title="Close">
             <X size={20} />
           </button>
         </div>
 
-        {/* Timeline Stepper */}
+        {/* Real-Time Timeline Stepper */}
         <div className="exam-blueprint-timeline">
           <div className="timeline-step">
             <span className="step-label">REGISTRATION OPENS</span>
-            <span className="step-value">{formatDisplayDate(exam.registrationStart || exam.regStart)}</span>
+            <span className="step-value">
+              {formatDisplayDate(exam.registrationStart || exam.regStart)}
+            </span>
           </div>
           <div className="timeline-step-arrow">→</div>
           <div className="timeline-step active">
             <span className="step-label">REGISTRATION CLOSES</span>
-            <span className="step-value" style={{ color: '#FF754C', fontWeight: '800' }}>
+            <span
+              className="step-value"
+              style={{ color: exam.registrationCompleted ? '#20C978' : '#FF754C', fontWeight: '800' }}
+            >
               {formatDisplayDate(exam.registrationEnd || exam.regEnd)}
-              {daysToRegEnd !== null && ` (${daysToRegEnd >= 0 ? `${daysToRegEnd}d left` : 'Window Closed'})`}
             </span>
           </div>
           <div className="timeline-step-arrow">→</div>
           <div className="timeline-step target">
-            <span className="step-label">EXAM SCHEDULED</span>
+            <span className="step-label">EXAM COUNTDOWN</span>
             <span className="step-value" style={{ color: 'var(--primary)', fontWeight: '800' }}>
               {formatDisplayDate(exam.examDate)}
-              {daysToExam !== null && ` (${daysToExam >= 0 ? `${daysToExam}d countdown` : 'Concluded'})`}
+              {examCountdown && !examCountdown.isPast ? ` (${examCountdown.label})` : ''}
             </span>
           </div>
         </div>
 
-        {/* Exam Pattern & Mode Specifications */}
+        {/* Pattern & Specifications */}
         <div>
           <h4 style={{ fontSize: '13px', fontWeight: '800', color: 'var(--text-dark)', marginBottom: '10px' }}>
-            Pattern & Evaluation Specifications
+            Exam Pattern & Evaluation
           </h4>
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(140px, 1fr))', gap: '10px' }}>
             <div className="pattern-spec-box">
@@ -150,7 +196,7 @@ export default function ExamDetailModal({
           </div>
         </div>
 
-        {/* Score Benchmark Metrics (No chunky progress bars) */}
+        {/* Score Benchmark Metrics */}
         <div className="minimal-cutoff-card">
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '8px' }}>
             <div>
@@ -158,49 +204,54 @@ export default function ExamDetailModal({
                 SCORE BENCHMARKS
               </span>
               <h4 style={{ fontSize: '13px', fontWeight: '800', color: 'var(--text-dark)' }}>
-                Cutoff Benchmark vs Target Score
+                Cutoff vs Target Score
               </h4>
             </div>
             <span className="minimal-safety-pill">
-              Buffer: +{targetBuffer > 0 ? targetBuffer : 0} Marks Safety Margin
+              Buffer: +{targetBuffer > 0 ? targetBuffer : 0} Marks Margin
             </span>
           </div>
 
           <div className="minimal-score-stats">
             <div className="score-stat-item">
-              <span className="score-stat-lbl">Qualifying Cutoff</span>
+              <span className="score-stat-lbl">Cutoff</span>
               <span className="score-stat-val" style={{ color: '#FF754C' }}>
-                {exam.cutoffMarks || '—'} <span style={{ fontSize: '11px', color: 'var(--text-muted)' }}>/ {exam.totalMarks || 100}</span>
+                {exam.cutoffMarks ?? '—'}{' '}
+                <span style={{ fontSize: '11px', color: 'var(--text-muted)' }}>
+                  / {exam.totalMarks || 100}
+                </span>
               </span>
             </div>
             <div className="score-stat-divider" />
             <div className="score-stat-item">
-              <span className="score-stat-lbl">Target Score Goal</span>
+              <span className="score-stat-lbl">Target Score</span>
               <span className="score-stat-val" style={{ color: '#20C978' }}>
-                {exam.targetMarks || '—'} <span style={{ fontSize: '11px', color: 'var(--text-muted)' }}>/ {exam.totalMarks || 100}</span>
+                {exam.targetMarks ?? '—'}{' '}
+                <span style={{ fontSize: '11px', color: 'var(--text-muted)' }}>
+                  / {exam.totalMarks || 100}
+                </span>
               </span>
             </div>
             <div className="score-stat-divider" />
             <div className="score-stat-item">
-              <span className="score-stat-lbl">Preparation Status</span>
-              <span className="score-stat-val" style={{ color: 'var(--primary)', textTransform: 'capitalize' }}>
-                {(exam.status || 'in_preparation').replace('_', ' ')}
+              <span className="score-stat-lbl">Syllabus Ready</span>
+              <span className="score-stat-val" style={{ color: 'var(--primary)' }}>
+                {completedCount}/{subjects.length} Topics
               </span>
             </div>
           </div>
         </div>
 
-        {/* ===================================================================
-            CATEGORY-WISE SYLLABUS & MARKS WEIGHTAGE BREAKDOWN
-            =================================================================== */}
+        {/* Category-Wise Interactive Syllabus & Weightage Breakdown */}
         <div className="category-syllabus-section">
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px', flexWrap: 'wrap', gap: '8px' }}>
             <div>
               <h4 style={{ fontSize: '14px', fontWeight: '800', color: 'var(--text-dark)' }}>
-                Category-Wise Syllabus & Weightage Breakdown
+                Category-Wise Syllabus & Weightage
               </h4>
               <span style={{ fontSize: '11.5px', color: 'var(--text-muted)' }}>
-                {subjects.length} Topics across {Object.keys(categorizedSubjects).length} Academic Categories | Total Weight: {totalWeight}%
+                {subjects.length} Topics across {Object.keys(categorizedSubjects).length} Categories | Total Weight: {totalWeight}%
+                {onUpdateExamSubjects ? ' | Click topic status to update in real time' : ''}
               </span>
             </div>
 
@@ -215,67 +266,57 @@ export default function ExamDetailModal({
                 style={{ display: 'inline-flex', alignItems: 'center', gap: '5px' }}
               >
                 <Layers size={13} />
-                <span>Customize Topics</span>
+                <span>Manage Topics</span>
               </button>
             )}
           </div>
 
-          {/* Render Each Category Group */}
           <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
             {Object.entries(categorizedSubjects).map(([categoryName, subList]) => {
               const catTotalWeight = subList.reduce((sum, s) => sum + (Number(s.weightage) || 0), 0);
 
               return (
                 <div key={categoryName} className="syllabus-category-card">
-                  {/* Category Header */}
                   <div className="syllabus-category-header">
                     <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
                       <BookOpen size={14} color="var(--primary)" />
-                      <span className="syllabus-category-title">
-                        {categoryName}
-                      </span>
+                      <span className="syllabus-category-title">{categoryName}</span>
                     </div>
                     <span className="syllabus-category-weight-badge">
-                      {catTotalWeight}% Total Weight
+                      {catTotalWeight}% Weight
                     </span>
                   </div>
 
-                  {/* Subtopics List */}
                   <div className="syllabus-topics-list">
                     {subList.map((s) => {
-                      const statusBadge =
-                        s.status === 'completed'
-                          ? { label: 'Completed', bg: 'var(--pill-green-bg)', color: '#20C978' }
-                          : s.status === 'to_study'
-                          ? { label: 'To Study', bg: 'var(--bg-card-subtle)', color: 'var(--text-muted)' }
-                          : s.status === 'revision'
-                          ? { label: 'In Revision', bg: 'var(--pill-coral-bg)', color: '#FF754C' }
-                          : { label: 'In Progress', bg: 'var(--pill-purple-bg)', color: 'var(--primary)' };
+                      const statusMap = {
+                        completed: { label: 'Completed', icon: CheckCircle2, bg: 'var(--pill-green-bg)', color: '#20C978' },
+                        to_study: { label: 'To Study', icon: Circle, bg: 'var(--bg-card)', color: 'var(--text-muted)' },
+                        revision: { label: 'In Revision', icon: RotateCw, bg: 'var(--pill-coral-bg)', color: '#FF754C' },
+                        in_progress: { label: 'In Progress', icon: Clock, bg: 'var(--pill-purple-bg)', color: 'var(--primary)' }
+                      };
+                      const st = statusMap[s.status] || statusMap.to_study;
+                      const StIcon = st.icon;
 
                       return (
                         <div key={s.id} className="minimal-subject-tile">
                           <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flex: 1, minWidth: 0 }}>
-                            <span
-                              style={{
-                                fontSize: '10.5px',
-                                fontWeight: '700',
-                                padding: '3px 8px',
-                                borderRadius: '12px',
-                                backgroundColor: statusBadge.bg,
-                                color: statusBadge.color,
-                                whiteSpace: 'nowrap'
-                              }}
+                            <button
+                              type="button"
+                              onClick={() => handleCycleTopicStatus(s.id)}
+                              className="status-toggle-pill"
+                              style={{ backgroundColor: st.bg, color: st.color }}
+                              title="Click to cycle status"
                             >
-                              {statusBadge.label}
-                            </span>
+                              <StIcon size={11} />
+                              <span>{st.label}</span>
+                            </button>
                             <span style={{ fontSize: '12.5px', fontWeight: '700', color: 'var(--text-dark)' }}>
                               {s.name}
                             </span>
                           </div>
 
-                          <span className="minimal-weight-tag">
-                            {s.weightage}% Weight
-                          </span>
+                          <span className="minimal-weight-tag">{s.weightage}% Weight</span>
                         </div>
                       );
                     })}
@@ -286,23 +327,11 @@ export default function ExamDetailModal({
 
             {subjects.length === 0 && (
               <div style={{ textAlign: 'center', padding: '20px', color: 'var(--text-muted)', fontSize: '12px' }}>
-                No syllabus topics assigned yet. Click "Customize Topics" to auto-load standard syllabus.
+                No syllabus topics added yet. Click Manage Topics to select GK, GS, Aptitude, Quant, English, or CS subjects.
               </div>
             )}
           </div>
         </div>
-
-        {/* Syllabus Scope Overview */}
-        {exam.syllabusSummary && (
-          <div style={{ background: 'var(--bg-card-subtle)', padding: '12px 16px', borderRadius: '12px', border: '1px solid var(--border)', marginTop: '6px' }}>
-            <span style={{ fontSize: '10.5px', fontWeight: '800', color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.4px' }}>
-              OFFICIAL SYLLABUS SCOPE
-            </span>
-            <p style={{ fontSize: '12px', color: 'var(--text-dark)', marginTop: '4px', lineHeight: '1.5' }}>
-              {exam.syllabusSummary}
-            </p>
-          </div>
-        )}
 
         {/* Footer Actions */}
         <div className="modal-footer" style={{ borderTop: '1px solid var(--border)', paddingTop: '16px', flexWrap: 'wrap', gap: '10px' }}>
@@ -313,10 +342,9 @@ export default function ExamDetailModal({
               rel="noreferrer"
               className="btn-secondary"
               style={{ display: 'flex', alignItems: 'center', gap: '6px', textDecoration: 'none', color: '#FF0000', borderColor: 'rgba(255,0,0,0.2)' }}
-              title="Watch Preparation Strategy Guide"
             >
               <Video size={14} color="#FF0000" />
-              <span>Watch Prep & Strategy Guide</span>
+              <span>Prep Strategy</span>
             </a>
           )}
 
@@ -329,12 +357,12 @@ export default function ExamDetailModal({
               style={{ display: 'flex', alignItems: 'center', gap: '6px', textDecoration: 'none' }}
             >
               <ExternalLink size={14} />
-              <span>Official Application Portal</span>
+              <span>Official Portal</span>
             </a>
           )}
 
           <button type="button" className="btn-primary" onClick={onClose} style={{ marginLeft: 'auto' }}>
-            Close Details
+            Close
           </button>
         </div>
       </div>

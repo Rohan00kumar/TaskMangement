@@ -1,14 +1,24 @@
 import React from 'react';
-import { GraduationCap, Code2, Plus } from 'lucide-react';
+import { GraduationCap, BookOpen, Code2 } from 'lucide-react';
 
-export default function HeroBanner({ onAddExam, onAddProject }) {
+export default function HeroBanner({
+  userName = '',
+  githubLogin = '',
+  onAddExam,
+  onAddCourse,
+  onOpenGithub
+}) {
   return (
     <div className="hero-welcome-banner">
       <div className="hero-banner-content">
-        <span className="hero-tag">OVERVIEW</span>
-        <h2 className="hero-title">Workspace Dashboard</h2>
+        <span className="hero-tag">
+          {githubLogin ? `GITHUB CONNECTED (@${githubLogin})` : 'OVERVIEW'}
+        </span>
+        <h2 className="hero-title">
+          {userName && userName !== 'Workspace' ? `${userName}'s Workspace` : 'Workspace Dashboard'}
+        </h2>
         <p className="hero-desc">
-          Manage target exams, software builds, and focus milestones in one focused view.
+          Track live exam registrations, manage category syllabi, organize courses, and read your GitHub repositories in real time.
         </p>
         <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap', marginTop: '4px' }}>
           <button
@@ -31,10 +41,26 @@ export default function HeroBanner({ onAddExam, onAddProject }) {
               color: 'var(--primary)',
               border: '1px solid var(--border)'
             }}
-            onClick={onAddProject}
+            onClick={onAddCourse}
+          >
+            <BookOpen size={15} />
+            <span>Add Course</span>
+          </button>
+          <button
+            type="button"
+            className="hero-btn"
+            style={{
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: '6px',
+              background: 'var(--bg-card)',
+              color: 'var(--text-dark)',
+              border: '1px solid var(--border)'
+            }}
+            onClick={onOpenGithub}
           >
             <Code2 size={15} />
-            <span>New Project</span>
+            <span>{githubLogin ? 'GitHub Code' : 'Connect GitHub'}</span>
           </button>
         </div>
       </div>
@@ -47,16 +73,12 @@ export default function HeroBanner({ onAddExam, onAddProject }) {
           fill="none"
           xmlns="http://www.w3.org/2000/svg"
         >
-          {/* Background Calendar Board */}
           <rect x="75" y="15" width="135" height="105" rx="10" fill="#EBF9FC" stroke="#BFEAF2" strokeWidth="2" />
-          
-          {/* Calendar Header / Top bar */}
           <rect x="75" y="15" width="135" height="24" rx="10" fill="#5DCAE0" />
           <circle cx="90" cy="27" r="3.5" fill="#FFFFFF" />
           <circle cx="102" cy="27" r="3.5" fill="#FFFFFF" />
           <circle cx="114" cy="27" r="3.5" fill="#FFFFFF" />
 
-          {/* Calendar Cells */}
           <rect x="85" y="47" width="18" height="15" rx="3" fill="#D7F3F8" />
           <rect x="108" y="47" width="18" height="15" rx="3" fill="#FFEAE5" />
           <rect x="131" y="47" width="18" height="15" rx="3" fill="#ECEBFE" />
@@ -73,18 +95,14 @@ export default function HeroBanner({ onAddExam, onAddProject }) {
           <rect x="131" y="89" width="18" height="15" rx="3" fill="#6C5DD3" />
           <rect x="154" y="89" width="18" height="15" rx="3" fill="#D7F3F8" />
 
-          {/* Foreground Character & Checklist */}
           <rect x="25" y="40" width="55" height="75" rx="8" fill="#FFFFFF" stroke="#EDEDF5" strokeWidth="2" />
           <circle cx="40" cy="55" r="4" fill="#20C978" />
           <line x1="48" y1="55" x2="70" y2="55" stroke="#11142D" strokeWidth="2.5" strokeLinecap="round" />
-          
           <circle cx="40" cy="72" r="4" fill="#6C5DD3" />
           <line x1="48" y1="72" x2="68" y2="72" stroke="#808191" strokeWidth="2.5" strokeLinecap="round" />
-
           <circle cx="40" cy="89" r="4" fill="#FF754C" />
           <line x1="48" y1="89" x2="65" y2="89" stroke="#808191" strokeWidth="2.5" strokeLinecap="round" />
 
-          {/* Accent Pen / Marker */}
           <rect x="195" y="60" width="14" height="42" rx="4" transform="rotate(-30 195 60)" fill="#6C5DD3" />
           <path d="M216 48L220 55L213 58Z" fill="#FF754C" />
         </svg>

@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useMemo } from 'react';
 import HeroBanner from '../HeroBanner';
 import StatCards from '../StatCards';
 import ActiveApplications from '../ActiveApplications';
@@ -7,48 +7,72 @@ import UpcomingTimeline from '../UpcomingTimeline';
 
 export default function DashboardView({
   stats,
+  user,
+  githubProfile,
   exams = [],
   upcomingTimeline = [],
+  searchQuery = '',
   calendarDate,
   selectedDay,
   onSelectDay,
   onPrevMonth,
   onNextMonth,
   onToggleTimelineEvent,
+  onDeleteTimelineEvent,
   onNavigateTab,
   onOpenAddModal,
   onViewExam
 }) {
+  // Compute calendar day dots directly from real exam dates & registration deadlines in the viewed month
+  const markedDays = useMemo(() => {
+    const viewYear = calendarDate.getFullYear();
+    const viewMonth = calendarDate.getMonth();
+    const days = new Set();
+
+    exams.forEach((ex) => {
+      [ex.examDate, ex.registrationEnd, ex.registrationStart].forEach((dStr) => {
+        if (!dStr) return;
+        const d = new Date(dStr);
+        if (!isNaN(d.getTime()) && d.getFullYear() === viewYear && d.getMonth() === viewMonth) {
+          days.add(d.getDate());
+        }
+      });
+    });
+
+    return Array.from(days);
+  }, [exams, calendarDate]);
+
   return (
     <div className="dashboard-grid">
-      {/* Left Column (Main Area 70%) */}
+      {/* Left Column */}
       <div className="dashboard-left-col">
-        {/* Clean Hero Welcome Banner */}
         <HeroBanner
+          userName={githubProfile?.name || user?.name}
+          githubLogin={githubProfile?.login}
           onAddExam={() => onOpenAddModal('exam')}
-          onAddProject={() => onOpenAddModal('project')}
+          onAddCourse={() => onOpenAddModal('course')}
+          onOpenGithub={() => onNavigateTab('github')}
         />
 
-        {/* 4 Pastel Gradient Stat Pills */}
         <StatCards
           stats={stats}
           onSelectStat={(statId) => {
-            if (statId === 'total') onNavigateTab('projects');
-            if (statId === 'in_progress') onNavigateTab('exams');
-            if (statId === 'pending') onNavigateTab('tracking');
-            if (statId === 'completed') onNavigateTab('courses');
+            if (statId === 'exams' || statId === 'live') onNavigateTab('exams');
+            if (statId === 'courses') onNavigateTab('courses');
+            if (statId === 'github') onNavigateTab('github');
           }}
         />
 
-        {/* Active Application Forms (Live Registration Only - Clean & Actionable) */}
         <ActiveApplications
           exams={exams}
+          searchQuery={searchQuery}
           onViewExam={onViewExam}
+          onAddExam={() => onOpenAddModal('exam')}
           onSeeAll={() => onNavigateTab('exams')}
         />
       </div>
 
-      {/* Right Column (Calendar & Schedule 30%) */}
+      {/* Right Column */}
       <div className="dashboard-right-col">
         <CalendarCard
           viewDate={calendarDate}
@@ -56,12 +80,14 @@ export default function DashboardView({
           onSelectDay={onSelectDay}
           onPrevMonth={onPrevMonth}
           onNextMonth={onNextMonth}
+          markedDays={markedDays}
         />
         <UpcomingTimeline
           events={upcomingTimeline}
           currentDate={calendarDate}
           selectedDay={selectedDay}
           onToggleEvent={onToggleTimelineEvent}
+          onDeleteEvent={onDeleteTimelineEvent}
           onAddMilestone={() => onOpenAddModal('event')}
         />
       </div>
