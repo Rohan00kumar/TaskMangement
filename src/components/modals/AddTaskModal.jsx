@@ -8,7 +8,10 @@ import {
   Upload,
   Plus,
   Check,
-  Trash2
+  Trash2,
+  Calendar,
+  SlidersHorizontal,
+  Layers
 } from 'lucide-react';
 import {
   EXAM_CATEGORIES,
@@ -29,6 +32,8 @@ export default function AddTaskModal({
   onAddTimelineEvent
 }) {
   const [tab, setTab] = useState(initialCategory);
+  const [examStep, setExamStep] = useState('basics'); // 'basics' | 'pattern' | 'syllabus'
+  const [validationMsg, setValidationMsg] = useState('');
   const fileInputRef = useRef(null);
 
   // Exam state
@@ -72,12 +77,13 @@ export default function AddTaskModal({
   const [eventTag, setEventTag] = useState('Study');
   const [eventAccent, setEventAccent] = useState('blue');
 
-  // Reset / hydrate form cleanly whenever modal opens or editingExam changes
   useEffect(() => {
     if (!isOpen) return;
 
     setUploadError('');
+    setValidationMsg('');
     setSelectedPresetId('');
+    setExamStep('basics');
 
     if (editingExam) {
       setTab('exam');
@@ -135,7 +141,6 @@ export default function AddTaskModal({
     }
   }, [isOpen, initialCategory, editingExam]);
 
-  // Keep default custom group aligned when switching exam category
   useEffect(() => {
     if (examCategory === 'Non Technical') {
       setCustomSubGroup('GK & Static');
@@ -267,7 +272,6 @@ export default function AddTaskModal({
 
   const totalSyllabusWeight = examSubjects.reduce((sum, s) => sum + (Number(s.weightage) || 0), 0);
 
-  // Real-time validation constraints
   const examConstraints = [];
   if (regStart && regEnd && new Date(regEnd) < new Date(regStart)) {
     examConstraints.push('Registration end date cannot be earlier than start date.');
@@ -312,11 +316,21 @@ export default function AddTaskModal({
 
   const hasHardDateError = Boolean(regStart && regEnd && new Date(regEnd) < new Date(regStart));
 
-  const handleSubmit = (e) => {
-    e.preventDefault();
+  const handleSave = (e) => {
+    if (e) e.preventDefault();
+    setValidationMsg('');
 
     if (tab === 'exam') {
-      if (!examTitle.trim() || hasHardDateError) return;
+      if (!examTitle.trim()) {
+        setExamStep('basics');
+        setValidationMsg('Please enter an exam name before saving.');
+        return;
+      }
+      if (hasHardDateError) {
+        setExamStep('basics');
+        setValidationMsg('Fix the registration date order before saving.');
+        return;
+      }
       const payload = {
         id: editingExam ? editingExam.id : `exam-${Date.now()}`,
         title: examTitle.trim(),
@@ -347,7 +361,10 @@ export default function AddTaskModal({
         onAddExam(payload);
       }
     } else if (tab === 'course') {
-      if (!courseTitle.trim()) return;
+      if (!courseTitle.trim()) {
+        setValidationMsg('Please enter a course or study resource title.');
+        return;
+      }
       if (onAddCourse) {
         onAddCourse({
           id: `res-${Date.now()}`,
@@ -362,7 +379,10 @@ export default function AddTaskModal({
         });
       }
     } else if (tab === 'event') {
-      if (!eventTitle.trim()) return;
+      if (!eventTitle.trim()) {
+        setValidationMsg('Please enter a milestone title.');
+        return;
+      }
       if (onAddTimelineEvent) {
         onAddTimelineEvent({
           id: `ev-${Date.now()}`,
@@ -381,68 +401,99 @@ export default function AddTaskModal({
   return (
     <div className="modal-overlay" onClick={onClose}>
       <div
-        className="modal-content-card"
-        style={{ maxWidth: '720px', maxHeight: '92vh', overflowY: 'auto' }}
+        className="modal-content-card modal-sheet-shell"
+        style={{ maxWidth: '720px' }}
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="modal-header">
-          <h3 className="modal-title">
-            {editingExam ? 'Edit Exam & Syllabus' : 'Add to Workspace'}
-          </h3>
-          <button type="button" className="modal-close-btn" onClick={onClose}>
-            <X size={18} />
-          </button>
+        {/* Sticky Header */}
+        <div className="modal-sheet-header">
+          <div className="modal-header">
+            <h3 className="modal-title">
+              {editingExam ? 'Edit Exam & Syllabus' : 'Add to Workspace'}
+            </h3>
+            <button type="button" className="modal-close-btn" onClick={onClose} title="Close">
+              <X size={18} />
+            </button>
+          </div>
+
+          {!editingExam && (
+            <div className="modal-sub-tabs cols-3">
+              {[
+                { id: 'exam', label: 'Exam', icon: GraduationCap },
+                { id: 'course', label: 'Course', icon: BookOpen },
+                { id: 'event', label: 'Milestone', icon: Clock }
+              ].map((item) => {
+                const Icon = item.icon;
+                return (
+                  <button
+                    key={item.id}
+                    type="button"
+                    className={`modal-sub-tab-btn ${tab === item.id ? 'active' : ''}`}
+                    onClick={() => {
+                      setTab(item.id);
+                      setValidationMsg('');
+                    }}
+                  >
+                    <Icon size={14} />
+                    <span>{item.label}</span>
+                  </button>
+                );
+              })}
+            </div>
+          )}
+
+          {tab === 'exam' && (
+            <div className="modal-sub-tabs cols-3">
+              <button
+                type="button"
+                className={`modal-sub-tab-btn ${examStep === 'basics' ? 'active' : ''}`}
+                onClick={() => setExamStep('basics')}
+              >
+                <Calendar size={13} />
+                <span>Details & Dates</span>
+              </button>
+              <button
+                type="button"
+                className={`modal-sub-tab-btn ${examStep === 'pattern' ? 'active' : ''}`}
+                onClick={() => setExamStep('pattern')}
+              >
+                <SlidersHorizontal size={13} />
+                <span>Marks & Pattern</span>
+              </button>
+              <button
+                type="button"
+                className={`modal-sub-tab-btn ${examStep === 'syllabus' ? 'active' : ''}`}
+                onClick={() => setExamStep('syllabus')}
+              >
+                <Layers size={13} />
+                <span>Syllabus ({examSubjects.length})</span>
+              </button>
+            </div>
+          )}
         </div>
 
-        {/* Category Tabs (Only shown when creating new item) */}
-        {!editingExam && (
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '8px' }}>
-            {[
-              { id: 'exam', label: 'Exam', icon: GraduationCap },
-              { id: 'course', label: 'Course', icon: BookOpen },
-              { id: 'event', label: 'Milestone', icon: Clock }
-            ].map((item) => {
-              const Icon = item.icon;
-              const isSel = tab === item.id;
-              return (
-                <button
-                  key={item.id}
-                  type="button"
-                  className={`tab-pill-btn ${isSel ? 'active' : ''}`}
-                  style={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    gap: '6px',
-                    padding: '9px 6px',
-                    fontSize: '12px'
-                  }}
-                  onClick={() => setTab(item.id)}
-                >
-                  <Icon size={15} />
-                  <span>{item.label}</span>
-                </button>
-              );
-            })}
-          </div>
-        )}
+        {/* Single Clean Scroll Body (Zero Nested Scrollbars) */}
+        <form id="add-workspace-form" onSubmit={handleSave} className="modal-sheet-body">
+          {validationMsg && (
+            <div className="constraint-warning-box">
+              <span className="constraint-warning-item">{validationMsg}</span>
+            </div>
+          )}
 
-        <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
-          {tab === 'exam' && (
+          {tab === 'exam' && examStep === 'basics' && (
             <>
-              {/* Quick Preset & JSON Upload Bar */}
               <div className="open-syllabus-autobar">
                 <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
                   <Sparkles size={15} color="var(--primary)" />
-                  <span style={{ fontSize: '11.5px', fontWeight: '700', color: 'var(--text-dark)' }}>
+                  <span style={{ fontSize: '12px', fontWeight: '700', color: 'var(--text-dark)' }}>
                     Quick Fill or Upload Exam JSON
                   </span>
                 </div>
 
-                <div style={{ display: 'flex', gap: '8px', alignItems: 'center', flexWrap: 'wrap' }}>
+                <div style={{ display: 'flex', gap: '8px', alignItems: 'center', flexWrap: 'wrap', width: '100%' }}>
                   <select
                     className="form-select"
-                    style={{ padding: '6px 10px', fontSize: '11px', width: 'auto', borderRadius: '14px' }}
+                    style={{ padding: '7px 10px', fontSize: '12px', flex: 1, minWidth: '170px' }}
                     value={selectedPresetId}
                     onChange={(e) => {
                       setSelectedPresetId(e.target.value);
@@ -468,29 +519,28 @@ export default function AddTaskModal({
                   <button
                     type="button"
                     className="btn-secondary"
-                    style={{ padding: '6px 10px', fontSize: '11px', display: 'inline-flex', alignItems: 'center', gap: '5px' }}
+                    style={{ padding: '7px 12px', fontSize: '11.5px', display: 'inline-flex', alignItems: 'center', gap: '5px' }}
                     onClick={() => fileInputRef.current?.click()}
                   >
-                    <Upload size={12} />
-                    <span>Upload JSON</span>
+                    <Upload size={13} />
+                    <span>JSON</span>
                   </button>
                 </div>
               </div>
 
               {uploadError && (
-                <span style={{ fontSize: '11px', color: '#FF754C', fontWeight: '700' }}>
+                <span style={{ fontSize: '11.5px', color: 'var(--amber)', fontWeight: '700' }}>
                   {uploadError}
                 </span>
               )}
 
-              {/* Name, Category & Organization */}
               <div className="form-row-2">
                 <div className="form-group">
                   <label className="form-label">Exam Name *</label>
                   <input
                     type="text"
                     required
-                    placeholder="e.g. GATE CS, SSC CGL, ISRO ICRB, TCS NQT"
+                    placeholder="e.g. GATE CS, UPSC CAPF, BARC, AAI ATC"
                     value={examTitle}
                     onChange={(e) => setExamTitle(e.target.value)}
                     className="form-input"
@@ -517,14 +567,14 @@ export default function AddTaskModal({
                   <label className="form-label">Organization / Body</label>
                   <input
                     type="text"
-                    placeholder="e.g. IIT, SSC, ISRO, TCS"
+                    placeholder="e.g. UPSC, NTA, BARC, BHEL"
                     value={examOrg}
                     onChange={(e) => setExamOrg(e.target.value)}
                     className="form-input"
                   />
                 </div>
                 <div className="form-group">
-                  <label className="form-label">Registration Form Status</label>
+                  <label className="form-label">Registration Status</label>
                   <select
                     value={registrationCompleted ? 'completed' : 'pending'}
                     onChange={(e) => setRegistrationCompleted(e.target.value === 'completed')}
@@ -536,18 +586,6 @@ export default function AddTaskModal({
                 </div>
               </div>
 
-              <div className="form-group">
-                <label className="form-label">Official Portal URL</label>
-                <input
-                  type="url"
-                  placeholder="https://..."
-                  value={websiteUrl}
-                  onChange={(e) => setWebsiteUrl(e.target.value)}
-                  className="form-input"
-                />
-              </div>
-
-              {/* Dates: Registration Start, Registration End, Exam Date */}
               <div className="form-row-3">
                 <div className="form-group">
                   <label className="form-label">Registration Start</label>
@@ -578,7 +616,21 @@ export default function AddTaskModal({
                 </div>
               </div>
 
-              {/* Marks & Cutoff */}
+              <div className="form-group" style={{ marginBottom: 0 }}>
+                <label className="form-label">Official Portal URL</label>
+                <input
+                  type="url"
+                  placeholder="https://..."
+                  value={websiteUrl}
+                  onChange={(e) => setWebsiteUrl(e.target.value)}
+                  className="form-input"
+                />
+              </div>
+            </>
+          )}
+
+          {tab === 'exam' && examStep === 'pattern' && (
+            <>
               <div className="form-row-3">
                 <div className="form-group">
                   <label className="form-label">Total Marks</label>
@@ -611,11 +663,10 @@ export default function AddTaskModal({
                 </div>
               </div>
 
-              {/* Pattern Specs */}
               <div className="form-row-2">
                 <div className="form-group">
                   <label className="form-label">Mode & Duration</label>
-                  <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px' }}>
+                  <div className="form-split-2">
                     <input
                       type="text"
                       placeholder="Mode (CBT)"
@@ -634,7 +685,7 @@ export default function AddTaskModal({
                 </div>
                 <div className="form-group">
                   <label className="form-label">Questions & Negative Marking</label>
-                  <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px' }}>
+                  <div className="form-split-2">
                     <input
                       type="text"
                       placeholder="Total Qs"
@@ -652,82 +703,80 @@ export default function AddTaskModal({
                   </div>
                 </div>
               </div>
+            </>
+          )}
 
-              {/* Real-time Constraints Banner */}
-              {examConstraints.length > 0 && (
-                <div className="constraint-warning-box">
-                  {examConstraints.map((msg, i) => (
-                    <span key={i} className="constraint-warning-item">{msg}</span>
-                  ))}
-                </div>
-              )}
-
-              {/* Category-Based Syllabus Picker */}
-              <div className="syllabus-builder-box">
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px', flexWrap: 'wrap', gap: '6px' }}>
-                  <span style={{ fontSize: '12px', fontWeight: '800', color: 'var(--text-dark)' }}>
-                    Syllabus Subjects for {examCategory} ({examSubjects.length} Selected)
-                  </span>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                    <span style={{ fontSize: '11px', fontWeight: '700', color: totalSyllabusWeight === 100 ? '#20C978' : totalSyllabusWeight > 100 ? '#FF754C' : 'var(--primary)' }}>
-                      Weight: {totalSyllabusWeight}% {totalSyllabusWeight === 100 ? '(Balanced)' : totalSyllabusWeight > 100 ? `(Over by ${totalSyllabusWeight - 100}%)` : `(${100 - totalSyllabusWeight}% remaining)`}
-                    </span>
-                    {examSubjects.length > 0 && totalSyllabusWeight !== 100 && (
-                      <button
-                        type="button"
-                        onClick={handleNormalizeWeights}
-                        className="btn-add-mini"
-                        style={{ padding: '3px 8px', fontSize: '10.5px' }}
-                      >
-                        Balance 100%
-                      </button>
-                    )}
-                  </div>
-                </div>
-
-                {/* One-click Subject Choice Chips */}
-                <div className="syllabus-choices-grid">
-                  {availableChoices.map((choice) => {
-                    const isSelected = examSubjects.some(
-                      (s) => s.name.toLowerCase() === choice.name.toLowerCase()
-                    );
-                    return (
-                      <button
-                        key={choice.name}
-                        type="button"
-                        onClick={() => handleToggleChoice(choice)}
-                        className={`syllabus-choice-chip ${isSelected ? 'selected' : ''}`}
-                      >
-                        {isSelected && <Check size={12} />}
-                        <span>{choice.name}</span>
-                        <span className="choice-cat-badge">{choice.category}</span>
-                      </button>
-                    );
-                  })}
-                </div>
-
-                {/* Custom Subject Adder */}
-                <div className="custom-subject-row">
-                  <input
-                    type="text"
-                    placeholder="Add custom topic (e.g. Polity, Cloud, ML)..."
-                    value={customSubName}
-                    onChange={(e) => setCustomSubName(e.target.value)}
-                    className="form-input"
-                    style={{ flex: 2, minWidth: '140px' }}
-                  />
-                  <select
-                    value={customSubGroup}
-                    onChange={(e) => setCustomSubGroup(e.target.value)}
-                    className="form-select"
-                    style={{ flex: 1, minWidth: '110px' }}
+          {tab === 'exam' && examStep === 'syllabus' && (
+            <div className="syllabus-builder-box">
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '8px' }}>
+                <span style={{ fontSize: '12.5px', fontWeight: '800', color: 'var(--text-dark)' }}>
+                  Subjects for {examCategory} ({examSubjects.length} Selected)
+                </span>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+                  <span
+                    style={{
+                      fontSize: '11.5px',
+                      fontWeight: '700',
+                      color: totalSyllabusWeight === 100 ? 'var(--sage)' : totalSyllabusWeight > 100 ? 'var(--amber)' : 'var(--primary)'
+                    }}
                   >
-                    {SYLLABUS_GROUP_OPTIONS.map((grp) => (
-                      <option key={grp} value={grp}>
-                        {grp}
-                      </option>
-                    ))}
-                  </select>
+                    Weight: {totalSyllabusWeight}% {totalSyllabusWeight === 100 ? '(Balanced)' : totalSyllabusWeight > 100 ? `(Over ${totalSyllabusWeight - 100}%)` : `(${100 - totalSyllabusWeight}% left)`}
+                  </span>
+                  {examSubjects.length > 0 && totalSyllabusWeight !== 100 && (
+                    <button
+                      type="button"
+                      onClick={handleNormalizeWeights}
+                      className="btn-add-mini"
+                      style={{ padding: '3px 8px', fontSize: '10.5px' }}
+                    >
+                      Balance 100%
+                    </button>
+                  )}
+                </div>
+              </div>
+
+              <div className="syllabus-choices-grid">
+                {availableChoices.map((choice) => {
+                  const isSelected = examSubjects.some(
+                    (s) => s.name.toLowerCase() === choice.name.toLowerCase()
+                  );
+                  return (
+                    <button
+                      key={choice.name}
+                      type="button"
+                      onClick={() => handleToggleChoice(choice)}
+                      className={`syllabus-choice-chip ${isSelected ? 'selected' : ''}`}
+                    >
+                      {isSelected && <Check size={12} />}
+                      <span>{choice.name}</span>
+                      <span className="choice-cat-badge">{choice.category}</span>
+                    </button>
+                  );
+                })}
+              </div>
+
+              <div className="custom-subject-row">
+                <input
+                  type="text"
+                  placeholder="Custom topic (e.g. Polity, Cloud, ML)..."
+                  value={customSubName}
+                  onChange={(e) => setCustomSubName(e.target.value)}
+                  className="form-input"
+                  style={{ flex: 2, minWidth: '150px' }}
+                />
+                <select
+                  value={customSubGroup}
+                  onChange={(e) => setCustomSubGroup(e.target.value)}
+                  className="form-select"
+                  style={{ flex: 1, minWidth: '120px' }}
+                >
+                  {SYLLABUS_GROUP_OPTIONS.map((grp) => (
+                    <option key={grp} value={grp}>
+                      {grp}
+                    </option>
+                  ))}
+                </select>
+                <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
                   <input
                     type="number"
                     min="1"
@@ -742,52 +791,59 @@ export default function AddTaskModal({
                     type="button"
                     className="btn-secondary"
                     onClick={handleAddCustomSubject}
-                    style={{ padding: '8px 12px', display: 'inline-flex', alignItems: 'center', gap: '4px' }}
+                    style={{ padding: '9px 14px', display: 'inline-flex', alignItems: 'center', gap: '4px' }}
                   >
                     <Plus size={14} />
                     <span>Add</span>
                   </button>
                 </div>
-
-                {/* Selected Subjects & Weightages List */}
-                {examSubjects.length > 0 && (
-                  <div className="selected-subjects-list">
-                    {examSubjects.map((s) => (
-                      <div key={s.id} className="selected-subject-item">
-                        <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flex: 1, minWidth: 0 }}>
-                          <span className="minimal-topic-chip" style={{ fontSize: '10px' }}>
-                            {s.category || 'General'}
-                          </span>
-                          <span style={{ fontSize: '12px', fontWeight: '700', color: 'var(--text-dark)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                            {s.name}
-                          </span>
-                        </div>
-                        <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                          <input
-                            type="number"
-                            min="1"
-                            max="100"
-                            value={s.weightage}
-                            onChange={(e) => handleUpdateSubjectWeight(s.id, e.target.value)}
-                            className="form-input"
-                            style={{ width: '64px', padding: '4px 8px', fontSize: '11.5px', textAlign: 'center' }}
-                          />
-                          <span style={{ fontSize: '11px', color: 'var(--text-muted)', fontWeight: '700' }}>%</span>
-                          <button
-                            type="button"
-                            onClick={() => handleRemoveSubject(s.id)}
-                            className="minimal-del-btn"
-                            title="Remove"
-                          >
-                            <Trash2 size={13} />
-                          </button>
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                )}
               </div>
-            </>
+
+              {examSubjects.length > 0 && (
+                <div className="selected-subjects-list">
+                  {examSubjects.map((s) => (
+                    <div key={s.id} className="selected-subject-item">
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flex: 1, minWidth: '140px' }}>
+                        <span className="minimal-topic-chip" style={{ fontSize: '10px', flexShrink: 0 }}>
+                          {s.category || 'General'}
+                        </span>
+                        <span style={{ fontSize: '12.5px', fontWeight: '700', color: 'var(--text-dark)', wordBreak: 'break-word' }}>
+                          {s.name}
+                        </span>
+                      </div>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexShrink: 0 }}>
+                        <input
+                          type="number"
+                          min="1"
+                          max="100"
+                          value={s.weightage}
+                          onChange={(e) => handleUpdateSubjectWeight(s.id, e.target.value)}
+                          className="form-input"
+                          style={{ width: '62px', padding: '5px 8px', fontSize: '12px', textAlign: 'center' }}
+                        />
+                        <span style={{ fontSize: '11.5px', color: 'var(--text-muted)', fontWeight: '700' }}>%</span>
+                        <button
+                          type="button"
+                          onClick={() => handleRemoveSubject(s.id)}
+                          className="minimal-del-btn"
+                          title="Remove"
+                        >
+                          <Trash2 size={14} />
+                        </button>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
+
+          {tab === 'exam' && examConstraints.length > 0 && (
+            <div className="constraint-warning-box">
+              {examConstraints.map((msg, i) => (
+                <span key={i} className="constraint-warning-item">{msg}</span>
+              ))}
+            </div>
           )}
 
           {tab === 'course' && (
@@ -881,7 +937,7 @@ export default function AddTaskModal({
                 />
               </div>
 
-              <div className="form-group">
+              <div className="form-group" style={{ marginBottom: 0 }}>
                 <label className="form-label">Notes & Key Concepts</label>
                 <textarea
                   rows={3}
@@ -935,30 +991,32 @@ export default function AddTaskModal({
                     onChange={(e) => setEventAccent(e.target.value)}
                     className="form-select"
                   >
-                    <option value="blue">Purple</option>
-                    <option value="coral">Coral</option>
-                    <option value="cyan">Cyan</option>
-                    <option value="green">Green</option>
+                    <option value="blue">Indigo</option>
+                    <option value="coral">Amber</option>
+                    <option value="cyan">Sky</option>
+                    <option value="green">Sage</option>
                   </select>
                 </div>
               </div>
             </>
           )}
-
-          <div className="modal-footer">
-            <button type="button" className="btn-secondary" onClick={onClose}>
-              Cancel
-            </button>
-            <button
-              type="submit"
-              className="btn-primary"
-              disabled={tab === 'exam' && hasHardDateError}
-              style={tab === 'exam' && hasHardDateError ? { opacity: 0.5, cursor: 'not-allowed' } : undefined}
-            >
-              {editingExam ? 'Save Changes' : 'Save Item'}
-            </button>
-          </div>
         </form>
+
+        {/* Sticky Footer */}
+        <div className="modal-sheet-footer">
+          <button type="button" className="btn-secondary" onClick={onClose}>
+            Cancel
+          </button>
+          <button
+            type="submit"
+            form="add-workspace-form"
+            className="btn-primary"
+            disabled={tab === 'exam' && hasHardDateError}
+            style={tab === 'exam' && hasHardDateError ? { opacity: 0.5, cursor: 'not-allowed' } : undefined}
+          >
+            {editingExam ? 'Save Changes' : 'Save Item'}
+          </button>
+        </div>
       </div>
     </div>
   );

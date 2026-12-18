@@ -315,7 +315,7 @@ export default function ExamsView({
                     <span className="date-tile-lbl">REG END</span>
                     <span
                       className="date-tile-val"
-                      style={{ color: exam.registrationCompleted ? '#20C978' : exam.registrationEnd ? '#FF754C' : 'var(--text-muted)' }}
+                      style={{ color: exam.registrationCompleted ? 'var(--sage)' : exam.registrationEnd ? 'var(--amber)' : 'var(--text-muted)' }}
                     >
                       {exam.registrationCompleted
                         ? `Completed (${formatDisplayDate(exam.registrationEnd)})`
@@ -347,7 +347,7 @@ export default function ExamsView({
                   <span className="pattern-chip">
                     <HelpCircle size={12} /> {pattern.totalQuestions || '100 Qs'}
                   </span>
-                  <span className="pattern-chip" style={{ color: '#FF754C' }}>
+                  <span className="pattern-chip" style={{ color: 'var(--amber)' }}>
                     <AlertTriangle size={12} /> {pattern.negativeMarking || '-0.33 Neg'}
                   </span>
                 </div>
@@ -361,7 +361,7 @@ export default function ExamsView({
                     </span>
                     <span style={{ color: 'var(--border)' }}>|</span>
                     <span style={{ fontSize: '11px', color: 'var(--text-muted)' }}>Target:</span>
-                    <span style={{ fontSize: '12px', fontWeight: '800', color: '#20C978' }}>
+                    <span style={{ fontSize: '12px', fontWeight: '800', color: 'var(--sage)' }}>
                       {exam.targetMarks ?? '—'}M
                     </span>
                   </div>

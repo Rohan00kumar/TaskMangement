@@ -45,9 +45,9 @@ export default function UpcomingTimeline({
       <div className="timeline-clean-list">
         {events.map((ev) => {
           const accentColor =
-            ev.accent === 'coral' ? '#FF754C' :
-            ev.accent === 'cyan' ? '#00C5FF' :
-            ev.accent === 'green' ? '#20C978' : '#6C5DD3';
+            ev.accent === 'coral' ? 'var(--amber)' :
+            ev.accent === 'cyan' ? 'var(--sky)' :
+            ev.accent === 'green' ? 'var(--sage)' : 'var(--primary)';
 
           return (
             <div
@@ -65,9 +65,9 @@ export default function UpcomingTimeline({
                   }}
                 >
                   {ev.completed ? (
-                    <CheckCircle2 size={18} color="#20C978" />
+                    <CheckCircle2 size={18} color="var(--sage)" />
                   ) : (
-                    <Circle size={18} color="#B2B3BD" />
+                    <Circle size={18} color="var(--text-subtle)" />
                   )}
                 </button>
                 <div className="timeline-item-text">

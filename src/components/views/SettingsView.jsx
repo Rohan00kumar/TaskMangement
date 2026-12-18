@@ -60,7 +60,7 @@ export default function SettingsView({
           Appearance Theme
         </h3>
 
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '14px' }}>
+        <div className="form-row-2">
           <div
             className={`theme-card-option ${theme === 'light' ? 'active' : ''}`}
             onClick={() => theme === 'dark' && onToggleTheme && onToggleTheme()}
@@ -73,10 +73,10 @@ export default function SettingsView({
             </div>
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', width: '100%' }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                <Sun size={16} color="#FFB800" />
+                <Sun size={16} color="var(--amber)" />
                 <span style={{ fontSize: '13px', fontWeight: '700' }}>Light Theme</span>
               </div>
-              {theme === 'light' && <Check size={16} color="#6C5DD3" />}
+              {theme === 'light' && <Check size={16} color="var(--primary)" />}
             </div>
           </div>
 
@@ -92,10 +92,10 @@ export default function SettingsView({
             </div>
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', width: '100%' }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                <Moon size={16} color="#7F70F1" />
+                <Moon size={16} color="var(--primary)" />
                 <span style={{ fontSize: '13px', fontWeight: '700' }}>Dark Theme</span>
               </div>
-              {theme === 'dark' && <Check size={16} color="#7F70F1" />}
+              {theme === 'dark' && <Check size={16} color="var(--primary)" />}
             </div>
           </div>
         </div>
@@ -141,7 +141,7 @@ export default function SettingsView({
 
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-end', gap: '12px', marginTop: '10px' }}>
             {savedMsg && (
-              <span style={{ fontSize: '12px', color: '#20C978', display: 'flex', alignItems: 'center', gap: '4px', fontWeight: '700' }}>
+              <span style={{ fontSize: '12px', color: 'var(--sage)', display: 'flex', alignItems: 'center', gap: '4px', fontWeight: '700' }}>
                 <Check size={14} /> Saved
               </span>
             )}
@@ -190,14 +190,14 @@ export default function SettingsView({
             type="button"
             onClick={onResetData}
             className="btn-secondary"
-            style={{ display: 'flex', alignItems: 'center', gap: '6px', color: '#FF754C' }}
+            style={{ display: 'flex', alignItems: 'center', gap: '6px', color: 'var(--danger)' }}
           >
             <RotateCcw size={14} />
             <span>Clear All Data</span>
           </button>
 
           {importMsg && (
-            <span style={{ fontSize: '12px', color: '#20C978', fontWeight: '700' }}>
+            <span style={{ fontSize: '12px', color: 'var(--sage)', fontWeight: '700' }}>
               {importMsg}
             </span>
           )}

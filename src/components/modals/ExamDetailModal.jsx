@@ -69,12 +69,12 @@ export default function ExamDetailModal({
 
   const catColor =
     exam.category === 'PSU'
-      ? '#FF754C'
+      ? 'var(--amber)'
       : exam.category === 'Technical'
-      ? '#6C5DD3'
+      ? 'var(--primary)'
       : exam.category === 'Offcampus'
-      ? '#00C5FF'
-      : '#20C978';
+      ? 'var(--sky)'
+      : 'var(--sage)';
 
   const catBg =
     exam.category === 'PSU'
@@ -95,51 +95,54 @@ export default function ExamDetailModal({
   return (
     <div className="modal-overlay" onClick={onClose}>
       <div
-        className="modal-content-card"
-        style={{ maxWidth: '820px', maxHeight: '92vh', overflowY: 'auto' }}
+        className="modal-content-card modal-sheet-shell"
+        style={{ maxWidth: '820px' }}
         onClick={(e) => e.stopPropagation()}
       >
-        {/* Header */}
-        <div className="modal-header">
-          <div>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '6px', flexWrap: 'wrap' }}>
-              <span
-                style={{
-                  fontSize: '11px',
-                  fontWeight: '800',
-                  padding: '3px 10px',
-                  borderRadius: '20px',
-                  backgroundColor: catBg,
-                  color: catColor,
-                  textTransform: 'uppercase',
-                  letterSpacing: '0.5px'
-                }}
-              >
-                {exam.category}
-              </span>
-              <span style={{ fontSize: '11.5px', color: 'var(--text-muted)', fontWeight: '600' }}>
-                {exam.organization || 'Competitive Examination'}
-              </span>
-              {onToggleRegistration && (
-                <button
-                  type="button"
-                  onClick={() => onToggleRegistration(exam.id)}
-                  className={`reg-status-toggle ${exam.registrationCompleted ? 'completed' : regState.tone}`}
-                  title="Click to toggle Registration Completed"
+        <div className="modal-sheet-header">
+          <div className="modal-header">
+            <div style={{ minWidth: 0 }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '6px', flexWrap: 'wrap' }}>
+                <span
+                  style={{
+                    fontSize: '11px',
+                    fontWeight: '800',
+                    padding: '3px 10px',
+                    borderRadius: '20px',
+                    backgroundColor: catBg,
+                    color: catColor,
+                    textTransform: 'uppercase',
+                    letterSpacing: '0.5px'
+                  }}
                 >
-                  {exam.registrationCompleted ? <CheckCircle2 size={12} /> : <Circle size={12} />}
-                  <span>{regState.label}</span>
-                </button>
-              )}
+                  {exam.category}
+                </span>
+                <span style={{ fontSize: '11.5px', color: 'var(--text-muted)', fontWeight: '600' }}>
+                  {exam.organization || 'Competitive Examination'}
+                </span>
+                {onToggleRegistration && (
+                  <button
+                    type="button"
+                    onClick={() => onToggleRegistration(exam.id)}
+                    className={`reg-status-toggle ${exam.registrationCompleted ? 'completed' : regState.tone}`}
+                    title="Click to toggle Registration Completed"
+                  >
+                    {exam.registrationCompleted ? <CheckCircle2 size={12} /> : <Circle size={12} />}
+                    <span>{regState.label}</span>
+                  </button>
+                )}
+              </div>
+              <h2 style={{ fontSize: '20px', fontWeight: '800', color: 'var(--text-dark)', lineHeight: '1.3' }}>
+                {exam.title}
+              </h2>
             </div>
-            <h2 style={{ fontSize: '20px', fontWeight: '800', color: 'var(--text-dark)', lineHeight: '1.3' }}>
-              {exam.title}
-            </h2>
+            <button type="button" className="modal-close-btn" onClick={onClose} title="Close">
+              <X size={20} />
+            </button>
           </div>
-          <button type="button" className="modal-close-btn" onClick={onClose} title="Close">
-            <X size={20} />
-          </button>
         </div>
+
+        <div className="modal-sheet-body">
 
         {/* Real-Time Timeline Stepper */}
         <div className="exam-blueprint-timeline">
@@ -154,7 +157,7 @@ export default function ExamDetailModal({
             <span className="step-label">REGISTRATION CLOSES</span>
             <span
               className="step-value"
-              style={{ color: exam.registrationCompleted ? '#20C978' : '#FF754C', fontWeight: '800' }}
+              style={{ color: exam.registrationCompleted ? 'var(--sage)' : 'var(--amber)', fontWeight: '800' }}
             >
               {formatDisplayDate(exam.registrationEnd || exam.regEnd)}
             </span>
@@ -189,7 +192,7 @@ export default function ExamDetailModal({
             </div>
             <div className="pattern-spec-box">
               <span className="spec-label">NEGATIVE MARKING</span>
-              <span className="spec-value" style={{ color: '#FF754C' }}>
+              <span className="spec-value" style={{ color: 'var(--amber)' }}>
                 {pattern.negativeMarking || '-0.33 per wrong'}
               </span>
             </div>
@@ -215,7 +218,7 @@ export default function ExamDetailModal({
           <div className="minimal-score-stats">
             <div className="score-stat-item">
               <span className="score-stat-lbl">Cutoff</span>
-              <span className="score-stat-val" style={{ color: '#FF754C' }}>
+              <span className="score-stat-val" style={{ color: 'var(--amber)' }}>
                 {exam.cutoffMarks ?? '—'}{' '}
                 <span style={{ fontSize: '11px', color: 'var(--text-muted)' }}>
                   / {exam.totalMarks || 100}
@@ -225,7 +228,7 @@ export default function ExamDetailModal({
             <div className="score-stat-divider" />
             <div className="score-stat-item">
               <span className="score-stat-lbl">Target Score</span>
-              <span className="score-stat-val" style={{ color: '#20C978' }}>
+              <span className="score-stat-val" style={{ color: 'var(--sage)' }}>
                 {exam.targetMarks ?? '—'}{' '}
                 <span style={{ fontSize: '11px', color: 'var(--text-muted)' }}>
                   / {exam.totalMarks || 100}
@@ -290,9 +293,9 @@ export default function ExamDetailModal({
                   <div className="syllabus-topics-list">
                     {subList.map((s) => {
                       const statusMap = {
-                        completed: { label: 'Completed', icon: CheckCircle2, bg: 'var(--pill-green-bg)', color: '#20C978' },
+                        completed: { label: 'Completed', icon: CheckCircle2, bg: 'var(--pill-green-bg)', color: 'var(--sage)' },
                         to_study: { label: 'To Study', icon: Circle, bg: 'var(--bg-card)', color: 'var(--text-muted)' },
-                        revision: { label: 'In Revision', icon: RotateCw, bg: 'var(--pill-coral-bg)', color: '#FF754C' },
+                        revision: { label: 'In Revision', icon: RotateCw, bg: 'var(--pill-coral-bg)', color: 'var(--amber)' },
                         in_progress: { label: 'In Progress', icon: Clock, bg: 'var(--pill-purple-bg)', color: 'var(--primary)' }
                       };
                       const st = statusMap[s.status] || statusMap.to_study;
@@ -332,18 +335,19 @@ export default function ExamDetailModal({
             )}
           </div>
         </div>
+        </div>
 
-        {/* Footer Actions */}
-        <div className="modal-footer" style={{ borderTop: '1px solid var(--border)', paddingTop: '16px', flexWrap: 'wrap', gap: '10px' }}>
+        {/* Sticky Footer Actions */}
+        <div className="modal-sheet-footer" style={{ flexWrap: 'wrap' }}>
           {exam.youtubeUrl && (
             <a
               href={exam.youtubeUrl}
               target="_blank"
               rel="noreferrer"
               className="btn-secondary"
-              style={{ display: 'flex', alignItems: 'center', gap: '6px', textDecoration: 'none', color: '#FF0000', borderColor: 'rgba(255,0,0,0.2)' }}
+              style={{ display: 'flex', alignItems: 'center', gap: '6px', textDecoration: 'none', color: 'var(--danger)', borderColor: 'rgba(220, 38, 38, 0.22)' }}
             >
-              <Video size={14} color="#FF0000" />
+              <Video size={14} color="var(--danger)" />
               <span>Prep Strategy</span>
             </a>
           )}

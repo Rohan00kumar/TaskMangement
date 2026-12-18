@@ -31,7 +31,7 @@ export default function ActiveApplications({
       <div className="active-apps-header">
         <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
           <div className="live-pulse-badge">
-            <Radio size={14} color="#20C978" />
+            <Radio size={14} color="var(--sage)" />
             <span>Active Priority</span>
           </div>
           <span className="live-count-badge">
@@ -108,7 +108,7 @@ export default function ActiveApplications({
               <div className="active-app-dates">
                 <div className="date-metric-tile">
                   <span className="tile-sublabel">REGISTRATION</span>
-                  <span className="tile-mainvalue deadline" style={exam.registrationCompleted ? { color: '#20C978' } : undefined}>
+                  <span className="tile-mainvalue deadline" style={exam.registrationCompleted ? { color: 'var(--sage)' } : undefined}>
                     {exam.registrationCompleted
                       ? 'Completed'
                       : exam.registrationEnd

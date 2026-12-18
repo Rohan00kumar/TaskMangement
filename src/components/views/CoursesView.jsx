@@ -180,7 +180,7 @@ export default function CoursesView({
                     onClick={() => onDeleteCourse && onDeleteCourse(c.id)}
                     title="Delete Resource"
                   >
-                    <Trash2 size={13} color="#FF754C" />
+                    <Trash2 size={13} color="var(--danger)" />
                   </button>
                 </div>
               </div>

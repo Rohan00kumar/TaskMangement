@@ -9,7 +9,8 @@ import {
   Clock,
   RotateCw,
   Circle,
-  Check
+  Check,
+  ListChecks
 } from 'lucide-react';
 import {
   OPEN_SYLLABUS_PRESETS,
@@ -25,20 +26,24 @@ export default function SubjectManagerModal({
   onUpdateExamSubjects
 }) {
   const [subjects, setSubjects] = useState([]);
+  const [activeTab, setActiveTab] = useState('topics'); // 'topics' | 'add'
   const [subName, setSubName] = useState('');
   const [subCategory, setSubCategory] = useState('CS Subjects');
   const [subWeight, setSubWeight] = useState(15);
   const [subStatus, setSubStatus] = useState('to_study');
   const [selectedPresetId, setSelectedPresetId] = useState('');
   const [statusFilter, setStatusFilter] = useState('all');
+  const [feedbackMsg, setFeedbackMsg] = useState('');
 
-  // Always keep subjects synchronized with the currently opened exam
   useEffect(() => {
     if (isOpen && exam) {
-      setSubjects(Array.isArray(exam.subjects) ? exam.subjects : []);
+      const list = Array.isArray(exam.subjects) ? exam.subjects : [];
+      setSubjects(list);
       setSubCategory(exam.category === 'Non Technical' ? 'GK & Static' : 'CS Subjects');
       setSelectedPresetId('');
       setStatusFilter('all');
+      setActiveTab(list.length === 0 ? 'add' : 'topics');
+      setFeedbackMsg('');
     }
   }, [isOpen, exam]);
 
@@ -51,6 +56,11 @@ export default function SubjectManagerModal({
   const totalWeight = subjects.reduce((sum, s) => sum + (Number(s.weightage) || 0), 0);
   const completedCount = subjects.filter((s) => s.status === 'completed').length;
   const inProgressCount = subjects.filter((s) => s.status === 'in_progress').length;
+
+  const showTempFeedback = (msg) => {
+    setFeedbackMsg(msg);
+    setTimeout(() => setFeedbackMsg(''), 2000);
+  };
 
   const commitUpdate = (updatedList) => {
     setSubjects(updatedList);
@@ -90,6 +100,7 @@ export default function SubjectManagerModal({
     };
 
     commitUpdate([...subjects, newSub]);
+    showTempFeedback(`Added "${newSub.name}"`);
     setSubName('');
     setSubWeight(15);
     setSubStatus('to_study');
@@ -120,6 +131,8 @@ export default function SubjectManagerModal({
       status: s.status || 'to_study'
     }));
     commitUpdate(mapped);
+    showTempFeedback(`Loaded ${mapped.length} topics`);
+    setActiveTab('topics');
   };
 
   const handleUpdateWeight = (subId, weightVal) => {
@@ -154,13 +167,14 @@ export default function SubjectManagerModal({
   return (
     <div className="modal-overlay" onClick={onClose}>
       <div
-        className="modal-content-card modal-fixed-frame"
-        style={{ maxWidth: '720px', maxHeight: '92vh', display: 'flex', flexDirection: 'column' }}
+        className="modal-content-card modal-sheet-shell"
+        style={{ maxWidth: '720px' }}
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="modal-docked-top">
+        {/* Sticky Header */}
+        <div className="modal-sheet-header">
           <div className="modal-header">
-            <div>
+            <div style={{ minWidth: 0 }}>
               <span style={{ fontSize: '10.5px', fontWeight: '800', color: 'var(--primary)', letterSpacing: '0.6px', textTransform: 'uppercase' }}>
                 SYLLABUS & TOPIC MANAGER ({exam.category})
               </span>
@@ -177,7 +191,10 @@ export default function SubjectManagerModal({
             <div className="summary-chip">
               <span className="summary-chip-label">TOTAL WEIGHT</span>
               <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
-                <span className={`summary-chip-value ${totalWeight === 100 ? 'balanced' : ''}`} style={totalWeight > 100 ? { color: '#FF754C' } : undefined}>
+                <span
+                  className={`summary-chip-value ${totalWeight === 100 ? 'balanced' : ''}`}
+                  style={totalWeight > 100 ? { color: 'var(--amber)' } : undefined}
+                >
                   {totalWeight}% {totalWeight === 100 ? '(Balanced)' : totalWeight > 100 ? `(Over ${totalWeight - 100}%)` : `(${100 - totalWeight}% left)`}
                 </span>
                 {subjects.length > 0 && totalWeight !== 100 && (
@@ -185,7 +202,7 @@ export default function SubjectManagerModal({
                     type="button"
                     onClick={handleBalance100}
                     className="btn-add-mini"
-                    style={{ padding: '2px 7px', fontSize: '10px' }}
+                    style={{ padding: '2px 8px', fontSize: '10px' }}
                   >
                     Balance 100%
                   </button>
@@ -196,7 +213,7 @@ export default function SubjectManagerModal({
             <div className="summary-chip">
               <span className="summary-chip-label">STATUS</span>
               <span className="summary-chip-value">
-                <span style={{ color: '#20C978' }}>{completedCount} Done</span> | <span style={{ color: 'var(--primary)' }}>{inProgressCount} Active</span>
+                <span style={{ color: 'var(--sage)' }}>{completedCount} Done</span> | <span style={{ color: 'var(--primary)' }}>{inProgressCount} Active</span>
               </span>
             </div>
 
@@ -206,234 +223,305 @@ export default function SubjectManagerModal({
             </div>
           </div>
 
-          <div className="open-syllabus-autobar">
-            <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-              <Sparkles size={15} color="var(--primary)" />
-              <span style={{ fontSize: '11.5px', fontWeight: '800', color: 'var(--text-dark)' }}>
-                Auto-Fill Preset or Toggle Category Choices
-              </span>
-            </div>
-
-            <div style={{ display: 'flex', gap: '8px', alignItems: 'center', flexWrap: 'wrap' }}>
-              {detectedPreset && (
-                <button
-                  type="button"
-                  className="btn-primary"
-                  style={{ padding: '6px 12px', fontSize: '11px', borderRadius: '14px' }}
-                  onClick={() => handleLoadPreset(detectedPreset)}
-                >
-                  Apply {detectedPreset.name.split(' ')[0]}
-                </button>
-              )}
-
-              <select
-                className="form-select"
-                style={{ padding: '6px 10px', fontSize: '11px', width: 'auto', borderRadius: '14px' }}
-                value={selectedPresetId}
-                onChange={(e) => {
-                  setSelectedPresetId(e.target.value);
-                  const found = OPEN_SYLLABUS_PRESETS.find((p) => p.id === e.target.value);
-                  if (found) handleLoadPreset(found);
-                }}
-              >
-                <option value="">Load preset syllabus...</option>
-                {OPEN_SYLLABUS_PRESETS.map((p) => (
-                  <option key={p.id} value={p.id}>
-                    {p.name}
-                  </option>
-                ))}
-              </select>
-            </div>
-          </div>
-
-          {/* Quick Category Choices */}
-          <div className="syllabus-choices-grid" style={{ maxHeight: '88px', overflowY: 'auto' }}>
-            {categoryChoices.map((choice) => {
-              const isSelected = subjects.some(
-                (s) => s.name.toLowerCase() === choice.name.toLowerCase()
-              );
-              return (
-                <button
-                  key={choice.name}
-                  type="button"
-                  onClick={() => handleToggleQuickChoice(choice)}
-                  className={`syllabus-choice-chip ${isSelected ? 'selected' : ''}`}
-                >
-                  {isSelected && <Check size={11} />}
-                  <span>{choice.name}</span>
-                </button>
-              );
-            })}
-          </div>
-
-          {/* Pinned Add Subject Form */}
-          <form onSubmit={handleAddSubject} className="minimal-add-form">
-            <input
-              type="text"
-              required
-              placeholder="Custom subject or topic..."
-              value={subName}
-              onChange={(e) => setSubName(e.target.value)}
-              className="form-input"
-              style={{ flex: 2, minWidth: '150px' }}
-            />
-
-            <select
-              value={subCategory}
-              onChange={(e) => setSubCategory(e.target.value)}
-              className="form-select"
-              style={{ width: '145px' }}
+          {/* Clean 2-Tab Navigation for Full Mobile Visibility */}
+          <div className="modal-sub-tabs">
+            <button
+              type="button"
+              className={`modal-sub-tab-btn ${activeTab === 'topics' ? 'active' : ''}`}
+              onClick={() => setActiveTab('topics')}
             >
-              {SYLLABUS_GROUP_OPTIONS.map((grp) => (
-                <option key={grp} value={grp}>
-                  {grp}
-                </option>
-              ))}
-            </select>
-
-            <div style={{ display: 'flex', gap: '6px', alignItems: 'center', flexWrap: 'wrap' }}>
-              <div style={{ position: 'relative', width: '76px' }}>
-                <input
-                  type="number"
-                  min="1"
-                  max="100"
-                  placeholder="Weight"
-                  value={subWeight}
-                  onChange={(e) => setSubWeight(e.target.value)}
-                  className="form-input"
-                  style={{ paddingRight: '22px' }}
-                  title="Weightage percentage"
-                />
-                <span style={{ position: 'absolute', right: '8px', top: '10px', fontSize: '11px', color: 'var(--text-muted)', fontWeight: '700' }}>
-                  %
-                </span>
-              </div>
-
-              <select
-                value={subStatus}
-                onChange={(e) => setSubStatus(e.target.value)}
-                className="form-select"
-                style={{ width: '110px' }}
-              >
-                <option value="to_study">To Study</option>
-                <option value="in_progress">In Progress</option>
-                <option value="completed">Completed</option>
-                <option value="revision">Revision</option>
-              </select>
-
-              <button type="submit" className="btn-primary" style={{ padding: '8px 14px', fontSize: '12px', whiteSpace: 'nowrap' }}>
-                <Plus size={14} />
-                <span>Add Topic</span>
-              </button>
-            </div>
-          </form>
+              <ListChecks size={14} />
+              <span>Topics ({subjects.length})</span>
+            </button>
+            <button
+              type="button"
+              className={`modal-sub-tab-btn ${activeTab === 'add' ? 'active' : ''}`}
+              onClick={() => setActiveTab('add')}
+            >
+              <Plus size={14} />
+              <span>Add & Presets</span>
+            </button>
+          </div>
         </div>
 
-        {/* Scrollable Subjects Area */}
-        <div className="modal-scroll-body">
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '4px 2px', flexWrap: 'wrap', gap: '8px' }}>
-            <span style={{ fontSize: '11px', fontWeight: '800', color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.4px' }}>
-              Topics ({visibleSubjects.length} of {subjects.length})
-            </span>
-
-            <div style={{ display: 'flex', gap: '4px', flexWrap: 'wrap' }}>
-              {[
-                { id: 'all', label: 'All' },
-                { id: 'to_study', label: 'To Study' },
-                { id: 'in_progress', label: 'Active' },
-                { id: 'completed', label: 'Done' },
-                { id: 'revision', label: 'Revision' }
-              ].map((st) => (
-                <button
-                  key={st.id}
-                  type="button"
-                  onClick={() => setStatusFilter(st.id)}
-                  className={`syllabus-choice-chip ${statusFilter === st.id ? 'selected' : ''}`}
-                  style={{ padding: '3px 8px', fontSize: '10px' }}
-                >
-                  {st.label}
-                </button>
-              ))}
+        {/* Unified Single-Scroll Sheet Body (Zero Cramped Nested Scrollbars) */}
+        <div className="modal-sheet-body">
+          {feedbackMsg && (
+            <div
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '6px',
+                padding: '8px 12px',
+                borderRadius: '10px',
+                background: 'var(--pill-green-bg)',
+                color: 'var(--pill-green-text)',
+                fontSize: '12px',
+                fontWeight: '700'
+              }}
+            >
+              <Check size={14} />
+              <span>{feedbackMsg}</span>
             </div>
-          </div>
+          )}
 
-          {visibleSubjects.map((s) => {
-            const statusConfig = {
-              to_study: { label: 'To Study', icon: Circle, color: 'var(--text-muted)', bg: 'var(--bg-card-subtle)' },
-              in_progress: { label: 'In Progress', icon: Clock, color: 'var(--primary)', bg: 'var(--pill-purple-bg)' },
-              completed: { label: 'Completed', icon: CheckCircle2, color: '#20C978', bg: 'var(--pill-green-bg)' },
-              revision: { label: 'In Revision', icon: RotateCw, color: '#FF754C', bg: 'var(--pill-coral-bg)' }
-            };
-            const currentStatus = statusConfig[s.status] || statusConfig.to_study;
-            const StatusIcon = currentStatus.icon;
+          {activeTab === 'topics' ? (
+            <>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '8px' }}>
+                <span style={{ fontSize: '11px', fontWeight: '800', color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.4px' }}>
+                  Showing {visibleSubjects.length} of {subjects.length} Topics
+                </span>
 
-            return (
-              <div key={s.id} className="minimal-subject-row">
-                <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flex: 1, minWidth: 0 }}>
+                <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
+                  {[
+                    { id: 'all', label: 'All' },
+                    { id: 'to_study', label: 'To Study' },
+                    { id: 'in_progress', label: 'Active' },
+                    { id: 'completed', label: 'Done' },
+                    { id: 'revision', label: 'Revision' }
+                  ].map((st) => (
+                    <button
+                      key={st.id}
+                      type="button"
+                      onClick={() => setStatusFilter(st.id)}
+                      className={`syllabus-choice-chip ${statusFilter === st.id ? 'selected' : ''}`}
+                      style={{ padding: '4px 10px', fontSize: '11px' }}
+                    >
+                      {st.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div className="minimal-subjects-list">
+                {visibleSubjects.map((s) => {
+                  const statusConfig = {
+                    to_study: { label: 'To Study', icon: Circle, color: 'var(--text-muted)', bg: 'var(--bg-card)' },
+                    in_progress: { label: 'In Progress', icon: Clock, color: 'var(--primary)', bg: 'var(--pill-purple-bg)' },
+                    completed: { label: 'Completed', icon: CheckCircle2, color: 'var(--sage)', bg: 'var(--pill-green-bg)' },
+                    revision: { label: 'In Revision', icon: RotateCw, color: 'var(--amber)', bg: 'var(--pill-coral-bg)' }
+                  };
+                  const currentStatus = statusConfig[s.status] || statusConfig.to_study;
+                  const StatusIcon = currentStatus.icon;
+
+                  return (
+                    <div key={s.id} className="minimal-subject-row">
+                      <div style={{ display: 'flex', flexDirection: 'column', gap: '6px', flex: 1, minWidth: 0 }}>
+                        <span className="minimal-subject-name" title={s.name}>
+                          {s.name}
+                        </span>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }}>
+                          <button
+                            type="button"
+                            className="status-toggle-pill"
+                            onClick={() => handleCycleStatus(s.id)}
+                            style={{ backgroundColor: currentStatus.bg, color: currentStatus.color }}
+                            title="Click to cycle status"
+                          >
+                            <StatusIcon size={12} />
+                            <span>{currentStatus.label}</span>
+                          </button>
+                          {s.category && (
+                            <span className="minimal-topic-chip" style={{ fontSize: '10px' }}>
+                              {s.category}
+                            </span>
+                          )}
+                        </div>
+                      </div>
+
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexShrink: 0 }}>
+                        <div style={{ display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
+                          <input
+                            type="number"
+                            min="1"
+                            max="100"
+                            value={s.weightage}
+                            onChange={(e) => handleUpdateWeight(s.id, e.target.value)}
+                            className="form-input"
+                            style={{ width: '58px', padding: '6px', fontSize: '12px', textAlign: 'center' }}
+                            title="Edit weightage %"
+                          />
+                          <span style={{ fontSize: '11.5px', fontWeight: '700', color: 'var(--text-muted)' }}>%</span>
+                        </div>
+
+                        <button
+                          type="button"
+                          onClick={() => handleDeleteSubject(s.id)}
+                          className="minimal-del-btn"
+                          title="Remove Subject"
+                        >
+                          <Trash2 size={14} />
+                        </button>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+
+              {visibleSubjects.length === 0 && (
+                <div className="minimal-empty-state">
+                  <BookOpen size={30} color="var(--text-muted)" />
+                  <p style={{ marginTop: '8px', fontSize: '12.5px', color: 'var(--text-muted)' }}>
+                    {subjects.length === 0
+                      ? 'No topics added yet. Switch to Add & Presets to build your syllabus.'
+                      : 'No topics match the selected status filter.'}
+                  </p>
                   <button
                     type="button"
-                    className="status-toggle-pill"
-                    onClick={() => handleCycleStatus(s.id)}
-                    style={{ backgroundColor: currentStatus.bg, color: currentStatus.color }}
-                    title="Click to cycle status"
+                    className="btn-primary"
+                    onClick={() => setActiveTab('add')}
+                    style={{ marginTop: '12px', padding: '8px 16px', fontSize: '12px', display: 'inline-flex', alignItems: 'center', gap: '6px' }}
                   >
-                    <StatusIcon size={12} />
-                    <span>{currentStatus.label}</span>
+                    <Plus size={14} />
+                    <span>Add Topics</span>
                   </button>
-
-                  <span className="minimal-subject-name" title={s.name}>
-                    {s.name}
+                </div>
+              )}
+            </>
+          ) : (
+            <>
+              {/* Presets Section */}
+              <div className="open-syllabus-autobar">
+                <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                  <Sparkles size={15} color="var(--primary)" />
+                  <span style={{ fontSize: '12px', fontWeight: '800', color: 'var(--text-dark)' }}>
+                    Auto-Fill Official Syllabus Preset
                   </span>
-                  {s.category && (
-                    <span className="minimal-topic-chip" style={{ fontSize: '9.5px' }}>
-                      {s.category}
-                    </span>
-                  )}
                 </div>
 
-                <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexShrink: 0 }}>
-                  <div style={{ display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
+                <div style={{ display: 'flex', gap: '8px', alignItems: 'center', flexWrap: 'wrap', width: '100%' }}>
+                  {detectedPreset && (
+                    <button
+                      type="button"
+                      className="btn-primary"
+                      style={{ padding: '7px 14px', fontSize: '11.5px', borderRadius: '14px' }}
+                      onClick={() => handleLoadPreset(detectedPreset)}
+                    >
+                      Apply {detectedPreset.name.split(' ')[0]}
+                    </button>
+                  )}
+
+                  <select
+                    className="form-select"
+                    style={{ padding: '7px 10px', fontSize: '12px', flex: 1, minWidth: '170px' }}
+                    value={selectedPresetId}
+                    onChange={(e) => {
+                      setSelectedPresetId(e.target.value);
+                      const found = OPEN_SYLLABUS_PRESETS.find((p) => p.id === e.target.value);
+                      if (found) handleLoadPreset(found);
+                    }}
+                  >
+                    <option value="">Choose preset syllabus...</option>
+                    {OPEN_SYLLABUS_PRESETS.map((p) => (
+                      <option key={p.id} value={p.id}>
+                        {p.name}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              </div>
+
+              {/* One-Click Category Choices (Full Flow, No Nested Box Scrollbar) */}
+              <div className="syllabus-builder-box">
+                <span style={{ fontSize: '12px', fontWeight: '800', color: 'var(--text-dark)' }}>
+                  Quick Toggle {exam.category} Subjects
+                </span>
+                <div className="syllabus-choices-grid">
+                  {categoryChoices.map((choice) => {
+                    const isSelected = subjects.some(
+                      (s) => s.name.toLowerCase() === choice.name.toLowerCase()
+                    );
+                    return (
+                      <button
+                        key={choice.name}
+                        type="button"
+                        onClick={() => handleToggleQuickChoice(choice)}
+                        className={`syllabus-choice-chip ${isSelected ? 'selected' : ''}`}
+                      >
+                        {isSelected && <Check size={11} />}
+                        <span>{choice.name}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {/* Custom Topic Form */}
+              <form onSubmit={handleAddSubject} className="syllabus-builder-box">
+                <span style={{ fontSize: '12px', fontWeight: '800', color: 'var(--text-dark)' }}>
+                  Add Custom Subject or Topic
+                </span>
+
+                <input
+                  type="text"
+                  required
+                  placeholder="Topic name (e.g. System Design, Polity, Quant)..."
+                  value={subName}
+                  onChange={(e) => setSubName(e.target.value)}
+                  className="form-input"
+                />
+
+                <div className="form-row-3">
+                  <select
+                    value={subCategory}
+                    onChange={(e) => setSubCategory(e.target.value)}
+                    className="form-select"
+                  >
+                    {SYLLABUS_GROUP_OPTIONS.map((grp) => (
+                      <option key={grp} value={grp}>
+                        {grp}
+                      </option>
+                    ))}
+                  </select>
+
+                  <div style={{ position: 'relative' }}>
                     <input
                       type="number"
                       min="1"
                       max="100"
-                      value={s.weightage}
-                      onChange={(e) => handleUpdateWeight(s.id, e.target.value)}
+                      placeholder="Weight"
+                      value={subWeight}
+                      onChange={(e) => setSubWeight(e.target.value)}
                       className="form-input"
-                      style={{ width: '56px', padding: '4px 6px', fontSize: '11px', textAlign: 'center' }}
-                      title="Edit weightage %"
+                      style={{ paddingRight: '26px' }}
+                      title="Weightage percentage"
                     />
-                    <span style={{ fontSize: '11px', fontWeight: '700', color: 'var(--text-muted)' }}>%</span>
+                    <span style={{ position: 'absolute', right: '10px', top: '11px', fontSize: '11px', color: 'var(--text-muted)', fontWeight: '700' }}>
+                      %
+                    </span>
                   </div>
 
-                  <button
-                    type="button"
-                    onClick={() => handleDeleteSubject(s.id)}
-                    className="minimal-del-btn"
-                    title="Remove Subject"
+                  <select
+                    value={subStatus}
+                    onChange={(e) => setSubStatus(e.target.value)}
+                    className="form-select"
                   >
-                    <Trash2 size={13} />
-                  </button>
+                    <option value="to_study">To Study</option>
+                    <option value="in_progress">In Progress</option>
+                    <option value="completed">Completed</option>
+                    <option value="revision">Revision</option>
+                  </select>
                 </div>
-              </div>
-            );
-          })}
 
-          {subjects.length === 0 && (
-            <div className="minimal-empty-state">
-              <BookOpen size={30} color="var(--text-muted)" />
-              <p style={{ marginTop: '8px', fontSize: '12px', color: 'var(--text-muted)' }}>
-                No topics added yet. Toggle subject choices above or add a custom topic.
-              </p>
-            </div>
+                <button
+                  type="submit"
+                  className="btn-primary"
+                  style={{ width: '100%', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: '6px' }}
+                >
+                  <Plus size={15} />
+                  <span>Add Custom Topic</span>
+                </button>
+              </form>
+            </>
           )}
         </div>
 
-        <div className="modal-docked-footer">
+        {/* Sticky Footer */}
+        <div className="modal-sheet-footer" style={{ justifyContent: 'space-between' }}>
           <span style={{ fontSize: '11px', color: 'var(--text-muted)' }}>
-            Saved automatically to local workspace
+            Auto-saved to workspace
           </span>
-          <button type="button" className="btn-primary" onClick={onClose} style={{ padding: '8px 24px' }}>
+          <button type="button" className="btn-primary" onClick={onClose} style={{ padding: '9px 24px' }}>
             Done
           </button>
         </div>
