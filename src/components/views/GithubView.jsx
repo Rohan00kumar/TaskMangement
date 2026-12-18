@@ -405,14 +405,16 @@ export default function GithubView({
       ) : (
         <div className="card-panel gh-profile-card">
           <div className="gh-profile-left">
-            <img
-              src={profile.avatar_url}
-              alt={profile.login}
-              className="gh-avatar-img"
-            />
+            <div className="gh-avatar-ring">
+              <img
+                src={profile.avatar_url}
+                alt={profile.login}
+                className="gh-avatar-img"
+              />
+            </div>
             <div>
               <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
-                <h2 style={{ fontSize: '17px', fontWeight: '800', color: 'var(--text-dark)' }}>
+                <h2 style={{ fontSize: '18px', fontWeight: '800', color: 'var(--text-dark)' }}>
                   {profile.name || profile.login}
                 </h2>
                 <a
@@ -420,7 +422,7 @@ export default function GithubView({
                   target="_blank"
                   rel="noreferrer"
                   className="minimal-topic-chip"
-                  style={{ textDecoration: 'none', display: 'inline-flex', alignItems: 'center', gap: '4px' }}
+                  style={{ textDecoration: 'none', display: 'inline-flex', alignItems: 'center', gap: '4px', background: 'var(--bg-card)' }}
                 >
                   <span>@{profile.login}</span>
                   <ExternalLink size={11} />
@@ -431,13 +433,25 @@ export default function GithubView({
                   {profile.bio}
                 </p>
               )}
-              <div style={{ display: 'flex', gap: '14px', marginTop: '6px', flexWrap: 'wrap' }}>
+              <div style={{ display: 'flex', gap: '8px', marginTop: '8px', flexWrap: 'wrap' }}>
                 <span className="gh-stat-inline">
-                  <BookMarked size={13} color="var(--primary)" /> {profile.public_repos} Repositories
+                  <BookMarked size={13} color="var(--primary)" /> {repos.length || profile.public_repos} Repos
                 </span>
                 <span className="gh-stat-inline">
-                  <Users size={13} color="#20C978" /> {profile.followers} Followers
+                  <Users size={13} color="#1B7A8C" /> {profile.followers} Followers
                 </span>
+                {languages.slice(1, 6).map((lang) => (
+                  <button
+                    key={lang}
+                    type="button"
+                    onClick={() => setLanguageFilter(languageFilter === lang ? 'All' : lang)}
+                    className="gh-lang-pill"
+                    style={languageFilter === lang ? { background: 'var(--primary-grad)', color: '#fff', borderColor: 'transparent' } : undefined}
+                    title={`Filter repositories by ${lang}`}
+                  >
+                    {lang}
+                  </button>
+                ))}
               </div>
             </div>
           </div>
@@ -739,6 +753,11 @@ export default function GithubView({
                             <span className="gh-code-path" title={activeFile.path}>
                               {activeFile.path}
                             </span>
+                            {!activeFile.isBinary && (
+                              <span className="minimal-topic-chip" style={{ fontSize: '10px', flexShrink: 0, background: 'var(--pill-green-bg)', color: 'var(--pill-green-text)' }}>
+                                {codeLines.length} lines
+                              </span>
+                            )}
                             <span className="minimal-topic-chip" style={{ fontSize: '10px', flexShrink: 0 }}>
                               {Math.max(1, Math.round((activeFile.size || 0) / 1024))} KB
                             </span>

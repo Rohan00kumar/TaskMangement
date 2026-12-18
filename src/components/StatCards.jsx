@@ -45,7 +45,7 @@ export default function StatCards({ stats, onSelectStat }) {
             title={`Open ${card.label}`}
           >
             <div className="stat-pill-icon-wrap">
-              <Icon size={20} strokeWidth={2.5} color="#FFFFFF" />
+              <Icon size={20} strokeWidth={2.5} color="#1E1733" />
             </div>
             <div className="stat-pill-info">
               <span className="stat-pill-num">{card.num}</span>

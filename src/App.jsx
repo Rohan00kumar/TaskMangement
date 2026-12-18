@@ -127,6 +127,17 @@ export default function App() {
     });
   };
 
+  const handleJumpToToday = () => {
+    const today = new Date();
+    setCalendarDate(new Date(today.getFullYear(), today.getMonth(), 1));
+    setSelectedDay(today.getDate());
+  };
+
+  const handleJumpToDate = (monthDate, dayNum) => {
+    setCalendarDate(monthDate);
+    setSelectedDay(dayNum);
+  };
+
   const tabTitles = {
     dashboard: 'Dashboard',
     exams: 'Exams',
@@ -374,6 +385,7 @@ export default function App() {
           onOpenMobileMenu={() => setIsMobileMenuOpen(true)}
         />
 
+        <div key={activeTab} className="view-transition-stage">
         {activeTab === 'dashboard' && (
           <DashboardView
             stats={dynamicMetrics.stats}
@@ -387,6 +399,8 @@ export default function App() {
             onSelectDay={setSelectedDay}
             onPrevMonth={handlePrevMonth}
             onNextMonth={handleNextMonth}
+            onJumpToToday={handleJumpToToday}
+            onJumpToDate={handleJumpToDate}
             onToggleTimelineEvent={handleToggleTimelineEvent}
             onDeleteTimelineEvent={handleDeleteTimelineEvent}
             onNavigateTab={setActiveTab}
@@ -439,6 +453,7 @@ export default function App() {
             onImportData={handleImportData}
           />
         )}
+        </div>
       </div>
 
       {/* Modals */}

@@ -1,5 +1,17 @@
-import React from 'react';
-import { ChevronLeft, ChevronRight } from 'lucide-react';
+import React, { useMemo } from 'react';
+import { ChevronLeft, ChevronRight, Calendar as CalIcon, ArrowRight } from 'lucide-react';
+import { getDaysDiff, formatDisplayDate } from '../utils/dateUtils';
+
+function parseIsoParts(dateStr) {
+  if (!dateStr) return null;
+  const parts = String(dateStr).split('-').map(Number);
+  if (parts.length === 3 && !parts.some(isNaN)) {
+    return { year: parts[0], month: parts[1] - 1, day: parts[2] };
+  }
+  const d = new Date(dateStr);
+  if (isNaN(d.getTime())) return null;
+  return { year: d.getFullYear(), month: d.getMonth(), day: d.getDate() };
+}
 
 export default function CalendarCard({
   viewDate = new Date(),
@@ -7,7 +19,10 @@ export default function CalendarCard({
   onSelectDay,
   onPrevMonth,
   onNextMonth,
-  markedDays = []
+  onJumpToToday,
+  onJumpToDate,
+  exams = [],
+  onViewExam
 }) {
   const safeDate = viewDate instanceof Date ? viewDate : new Date(viewDate);
   const year = safeDate.getFullYear();
@@ -18,25 +33,70 @@ export default function CalendarCard({
     year: 'numeric'
   });
 
-  // Calculate days in month & first weekday
-  const firstDayIndex = new Date(year, month, 1).getDay(); // 0 is Sunday
+  // Map all exam dates & registration deadlines occurring in the currently viewed month
+  const dayEventsMap = useMemo(() => {
+    const map = {};
+    const addEv = (dStr, type, exam) => {
+      const p = parseIsoParts(dStr);
+      if (!p || p.year !== year || p.month !== month) return;
+      if (!map[p.day]) map[p.day] = [];
+      map[p.day].push({ type, exam });
+    };
+
+    exams.forEach((ex) => {
+      addEv(ex.examDate, 'exam', ex);
+      if (!ex.registrationCompleted) {
+        addEv(ex.registrationEnd, 'reg_end', ex);
+      }
+    });
+    return map;
+  }, [exams, year, month]);
+
+  // Compute upcoming key dates across all exams for quick one-click calendar jumps
+  const upcomingQuickDates = useMemo(() => {
+    const items = [];
+    exams.forEach((ex) => {
+      if (ex.examDate) {
+        const diff = getDaysDiff(ex.examDate);
+        if (diff !== null && diff >= 0) {
+          items.push({
+            id: `ex-${ex.id}`,
+            dateStr: ex.examDate,
+            diff,
+            shortName: ex.title.split('(')[0].trim().slice(0, 16),
+            kind: 'Exam',
+            exam: ex
+          });
+        }
+      }
+      if (!ex.registrationCompleted && ex.registrationEnd) {
+        const diff = getDaysDiff(ex.registrationEnd);
+        if (diff !== null && diff >= 0) {
+          items.push({
+            id: `reg-${ex.id}`,
+            dateStr: ex.registrationEnd,
+            diff,
+            shortName: `${ex.title.split('(')[0].trim().slice(0, 12)} Reg`,
+            kind: 'Reg End',
+            exam: ex
+          });
+        }
+      }
+    });
+    return items.sort((a, b) => a.diff - b.diff).slice(0, 4);
+  }, [exams]);
+
+  const firstDayIndex = new Date(year, month, 1).getDay();
   const daysInMonth = new Date(year, month + 1, 0).getDate();
   const daysInPrevMonth = new Date(year, month, 0).getDate();
 
   const weekdays = ['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'];
-
-  // Build grid items
   const gridItems = [];
 
-  // 1. Previous month trailing days
   for (let i = firstDayIndex - 1; i >= 0; i--) {
-    gridItems.push({
-      day: daysInPrevMonth - i,
-      muted: true
-    });
+    gridItems.push({ day: daysInPrevMonth - i, muted: true, events: [] });
   }
 
-  // 2. Current month days
   const today = new Date();
   const isCurrentMonth = today.getFullYear() === year && today.getMonth() === month;
   const todayDateNum = today.getDate();
@@ -44,36 +104,48 @@ export default function CalendarCard({
   for (let d = 1; d <= daysInMonth; d++) {
     const isToday = isCurrentMonth && d === todayDateNum;
     const isSelected = selectedDay === d;
-    const isMarked = markedDays.includes(d);
+    const events = dayEventsMap[d] || [];
 
     gridItems.push({
       day: d,
       muted: false,
       isToday,
       isSelected,
-      isMarked
+      events
     });
   }
 
-  // 3. Next month leading days to fill exact grid rows (multiples of 7)
   const totalSlots = Math.ceil(gridItems.length / 7) * 7;
   const paddingNeeded = totalSlots - gridItems.length;
   for (let i = 1; i <= paddingNeeded; i++) {
-    gridItems.push({
-      day: i,
-      muted: true
-    });
+    gridItems.push({ day: i, muted: true, events: [] });
   }
+
+  const selectedDayEvents = selectedDay ? dayEventsMap[selectedDay] || [] : [];
+  const selectedDateLabel = new Date(year, month, selectedDay || 1).toLocaleDateString('en-US', {
+    month: 'short',
+    day: 'numeric'
+  });
 
   return (
     <div className="card-panel calendar-card">
       <div className="calendar-header">
         <h4 className="calendar-month-title">{monthYearLabel}</h4>
         <div className="calendar-arrows">
-          <button className="icon-arrow-btn" onClick={onPrevMonth} title="Previous Month">
+          {onJumpToToday && (
+            <button
+              type="button"
+              className="cal-today-btn"
+              onClick={onJumpToToday}
+              title="Jump to Today"
+            >
+              Today
+            </button>
+          )}
+          <button type="button" className="icon-arrow-btn" onClick={onPrevMonth} title="Previous Month">
             <ChevronLeft size={14} />
           </button>
-          <button className="icon-arrow-btn" onClick={onNextMonth} title="Next Month">
+          <button type="button" className="icon-arrow-btn" onClick={onNextMonth} title="Next Month">
             <ChevronRight size={14} />
           </button>
         </div>
@@ -87,15 +159,27 @@ export default function CalendarCard({
         ))}
 
         {gridItems.map((item, idx) => {
+          const hasEvents = !item.muted && item.events.length > 0;
+          const hasExam = item.events.some((e) => e.type === 'exam');
+          const hasReg = item.events.some((e) => e.type === 'reg_end');
+
           let classes = 'cal-day';
           if (item.muted) classes += ' muted';
+          if (hasEvents) classes += ' has-event';
           if (item.isSelected) classes += ' active';
           else if (item.isToday) classes += ' today-badge';
+
+          const tooltipText = hasEvents
+            ? item.events
+                .map((e) => `${e.type === 'exam' ? 'Exam' : 'Reg End'}: ${e.exam.title}`)
+                .join(' | ')
+            : undefined;
 
           return (
             <div
               key={idx}
               className={classes}
+              title={tooltipText}
               onClick={() => {
                 if (!item.muted && onSelectDay) {
                   onSelectDay(item.day);
@@ -103,12 +187,73 @@ export default function CalendarCard({
               }}
             >
               <span>{item.day}</span>
-              {item.isMarked && !item.muted && (
-                <span className="cal-event-dot" />
+              {hasEvents && (
+                <div className="cal-dots-row">
+                  {hasExam && <span className="cal-event-dot exam" />}
+                  {hasReg && <span className="cal-event-dot reg" />}
+                </div>
               )}
             </div>
           );
         })}
+      </div>
+
+      {/* Dynamic Selected Date Agenda / Quick Jump Dates */}
+      <div className="cal-agenda-box">
+        <div className="cal-agenda-header">
+          <span style={{ display: 'inline-flex', alignItems: 'center', gap: '5px' }}>
+            <CalIcon size={12} color="var(--primary)" />
+            <span>{selectedDayEvents.length > 0 ? `Schedule on ${selectedDateLabel}` : 'Next Key Dates'}</span>
+          </span>
+        </div>
+
+        {selectedDayEvents.length > 0 ? (
+          selectedDayEvents.map((ev, idx) => (
+            <button
+              key={`${ev.exam.id}-${ev.type}-${idx}`}
+              type="button"
+              className="cal-agenda-item"
+              onClick={() => onViewExam && onViewExam(ev.exam)}
+            >
+              <div style={{ minWidth: 0 }}>
+                <span style={{ fontSize: '10px', fontWeight: '800', color: ev.type === 'exam' ? 'var(--primary)' : '#C23B60', display: 'block' }}>
+                  {ev.type === 'exam' ? 'EXAM DATE' : 'REGISTRATION DEADLINE'}
+                </span>
+                <span style={{ fontSize: '12px', fontWeight: '700', color: 'var(--text-dark)', display: 'block', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                  {ev.exam.title}
+                </span>
+              </div>
+              <ArrowRight size={13} color="var(--text-muted)" />
+            </button>
+          ))
+        ) : (
+          <div className="cal-upcoming-strip">
+            {upcomingQuickDates.map((item) => (
+              <button
+                key={item.id}
+                type="button"
+                className="cal-jump-pill"
+                onClick={() => {
+                  const p = parseIsoParts(item.dateStr);
+                  if (p && onJumpToDate) {
+                    onJumpToDate(new Date(p.year, p.month, 1), p.day);
+                  }
+                }}
+                title={`${item.exam.title} (${formatDisplayDate(item.dateStr)})`}
+              >
+                <span style={{ color: item.kind === 'Exam' ? 'var(--primary)' : '#C23B60', fontWeight: '800' }}>
+                  {new Date(item.dateStr).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}
+                </span>
+                <span>{item.shortName}</span>
+              </button>
+            ))}
+            {upcomingQuickDates.length === 0 && (
+              <span style={{ fontSize: '11px', color: 'var(--text-muted)' }}>
+                No upcoming dates scheduled
+              </span>
+            )}
+          </div>
+        )}
       </div>
     </div>
   );

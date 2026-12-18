@@ -1,4 +1,4 @@
-import React, { useMemo } from 'react';
+import React from 'react';
 import HeroBanner from '../HeroBanner';
 import StatCards from '../StatCards';
 import ActiveApplications from '../ActiveApplications';
@@ -17,31 +17,14 @@ export default function DashboardView({
   onSelectDay,
   onPrevMonth,
   onNextMonth,
+  onJumpToToday,
+  onJumpToDate,
   onToggleTimelineEvent,
   onDeleteTimelineEvent,
   onNavigateTab,
   onOpenAddModal,
   onViewExam
 }) {
-  // Compute calendar day dots directly from real exam dates & registration deadlines in the viewed month
-  const markedDays = useMemo(() => {
-    const viewYear = calendarDate.getFullYear();
-    const viewMonth = calendarDate.getMonth();
-    const days = new Set();
-
-    exams.forEach((ex) => {
-      [ex.examDate, ex.registrationEnd, ex.registrationStart].forEach((dStr) => {
-        if (!dStr) return;
-        const d = new Date(dStr);
-        if (!isNaN(d.getTime()) && d.getFullYear() === viewYear && d.getMonth() === viewMonth) {
-          days.add(d.getDate());
-        }
-      });
-    });
-
-    return Array.from(days);
-  }, [exams, calendarDate]);
-
   return (
     <div className="dashboard-grid">
       {/* Left Column */}
@@ -80,7 +63,10 @@ export default function DashboardView({
           onSelectDay={onSelectDay}
           onPrevMonth={onPrevMonth}
           onNextMonth={onNextMonth}
-          markedDays={markedDays}
+          onJumpToToday={onJumpToToday}
+          onJumpToDate={onJumpToDate}
+          exams={exams}
+          onViewExam={onViewExam}
         />
         <UpcomingTimeline
           events={upcomingTimeline}

@@ -14,12 +14,12 @@ function PathFlowLogo({ size = 36 }) {
     <svg width={size} height={size} viewBox="0 0 40 40" fill="none" xmlns="http://www.w3.org/2000/svg">
       <defs>
         <linearGradient id="pfGradPrimary" x1="0%" y1="0%" x2="100%" y2="100%">
-          <stop offset="0%" stopColor="#8B78FF" />
-          <stop offset="100%" stopColor="#6C5DD3" />
+          <stop offset="0%" stopColor="#B298E7" />
+          <stop offset="100%" stopColor="#ED80E9" />
         </linearGradient>
         <linearGradient id="pfGradCyan" x1="0%" y1="0%" x2="100%" y2="100%">
-          <stop offset="0%" stopColor="#3DD598" />
-          <stop offset="100%" stopColor="#00C5FF" />
+          <stop offset="0%" stopColor="#D5F3D8" />
+          <stop offset="100%" stopColor="#B8E3E9" />
         </linearGradient>
       </defs>
       <rect width="40" height="40" rx="12" fill="url(#pfGradPrimary)" />
@@ -31,7 +31,7 @@ function PathFlowLogo({ size = 36 }) {
         strokeLinejoin="round"
       />
       <circle cx="27" cy="14" r="3.2" fill="url(#pfGradCyan)" />
-      <circle cx="12" cy="26" r="2" fill="#FFFFFF" opacity="0.8" />
+      <circle cx="12" cy="26" r="2" fill="#FFFFFF" opacity="0.85" />
     </svg>
   );
 }

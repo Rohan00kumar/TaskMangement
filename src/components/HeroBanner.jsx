@@ -73,38 +73,38 @@ export default function HeroBanner({
           fill="none"
           xmlns="http://www.w3.org/2000/svg"
         >
-          <rect x="75" y="15" width="135" height="105" rx="10" fill="#EBF9FC" stroke="#BFEAF2" strokeWidth="2" />
-          <rect x="75" y="15" width="135" height="24" rx="10" fill="#5DCAE0" />
+          <rect x="75" y="15" width="135" height="105" rx="10" fill="#FFFFFF" stroke="#B8E3E9" strokeWidth="2" />
+          <rect x="75" y="15" width="135" height="24" rx="10" fill="#B8E3E9" />
           <circle cx="90" cy="27" r="3.5" fill="#FFFFFF" />
           <circle cx="102" cy="27" r="3.5" fill="#FFFFFF" />
           <circle cx="114" cy="27" r="3.5" fill="#FFFFFF" />
 
-          <rect x="85" y="47" width="18" height="15" rx="3" fill="#D7F3F8" />
-          <rect x="108" y="47" width="18" height="15" rx="3" fill="#FFEAE5" />
-          <rect x="131" y="47" width="18" height="15" rx="3" fill="#ECEBFE" />
-          <rect x="154" y="47" width="18" height="15" rx="3" fill="#20C978" />
-          <path d="M158 54.5L161.5 58L168 51.5" stroke="#FFFFFF" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+          <rect x="85" y="47" width="18" height="15" rx="3" fill="#D5F3D8" />
+          <rect x="108" y="47" width="18" height="15" rx="3" fill="#FFB7C5" />
+          <rect x="131" y="47" width="18" height="15" rx="3" fill="#B298E7" />
+          <rect x="154" y="47" width="18" height="15" rx="3" fill="#D5F3D8" />
+          <path d="M158 54.5L161.5 58L168 51.5" stroke="#1E1733" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
 
-          <rect x="85" y="68" width="18" height="15" rx="3" fill="#ECEBFE" />
-          <rect x="108" y="68" width="18" height="15" rx="3" fill="#6C5DD3" />
-          <rect x="131" y="68" width="18" height="15" rx="3" fill="#D7F3F8" />
-          <rect x="154" y="68" width="18" height="15" rx="3" fill="#FFEAE5" />
+          <rect x="85" y="68" width="18" height="15" rx="3" fill="#F9BEDD" />
+          <rect x="108" y="68" width="18" height="15" rx="3" fill="#ED80E9" />
+          <rect x="131" y="68" width="18" height="15" rx="3" fill="#B8E3E9" />
+          <rect x="154" y="68" width="18" height="15" rx="3" fill="#F2C7C7" />
 
-          <rect x="85" y="89" width="18" height="15" rx="3" fill="#D7F3F8" />
-          <rect x="108" y="89" width="18" height="15" rx="3" fill="#ECEBFE" />
-          <rect x="131" y="89" width="18" height="15" rx="3" fill="#6C5DD3" />
-          <rect x="154" y="89" width="18" height="15" rx="3" fill="#D7F3F8" />
+          <rect x="85" y="89" width="18" height="15" rx="3" fill="#B8E3E9" />
+          <rect x="108" y="89" width="18" height="15" rx="3" fill="#F5B8D5" />
+          <rect x="131" y="89" width="18" height="15" rx="3" fill="#B298E7" />
+          <rect x="154" y="89" width="18" height="15" rx="3" fill="#D5F3D8" />
 
-          <rect x="25" y="40" width="55" height="75" rx="8" fill="#FFFFFF" stroke="#EDEDF5" strokeWidth="2" />
-          <circle cx="40" cy="55" r="4" fill="#20C978" />
-          <line x1="48" y1="55" x2="70" y2="55" stroke="#11142D" strokeWidth="2.5" strokeLinecap="round" />
-          <circle cx="40" cy="72" r="4" fill="#6C5DD3" />
-          <line x1="48" y1="72" x2="68" y2="72" stroke="#808191" strokeWidth="2.5" strokeLinecap="round" />
-          <circle cx="40" cy="89" r="4" fill="#FF754C" />
-          <line x1="48" y1="89" x2="65" y2="89" stroke="#808191" strokeWidth="2.5" strokeLinecap="round" />
+          <rect x="25" y="40" width="55" height="75" rx="8" fill="#FFFFFF" stroke="#F5B8D5" strokeWidth="2" />
+          <circle cx="40" cy="55" r="4" fill="#D5F3D8" stroke="#1B7332" strokeWidth="1.2" />
+          <line x1="48" y1="55" x2="70" y2="55" stroke="#1E1733" strokeWidth="2.5" strokeLinecap="round" />
+          <circle cx="40" cy="72" r="4" fill="#B298E7" />
+          <line x1="48" y1="72" x2="68" y2="72" stroke="#6E6582" strokeWidth="2.5" strokeLinecap="round" />
+          <circle cx="40" cy="89" r="4" fill="#FFB7C5" />
+          <line x1="48" y1="89" x2="65" y2="89" stroke="#6E6582" strokeWidth="2.5" strokeLinecap="round" />
 
-          <rect x="195" y="60" width="14" height="42" rx="4" transform="rotate(-30 195 60)" fill="#6C5DD3" />
-          <path d="M216 48L220 55L213 58Z" fill="#FF754C" />
+          <rect x="195" y="60" width="14" height="42" rx="4" transform="rotate(-30 195 60)" fill="#B298E7" />
+          <path d="M216 48L220 55L213 58Z" fill="#ED80E9" />
         </svg>
       </div>
     </div>
