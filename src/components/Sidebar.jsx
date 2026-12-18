@@ -168,9 +168,19 @@ export default function Sidebar({
 
           <div
             className={`sidebar-user-card ${activeTab === 'settings' ? 'active-card' : ''}`}
+            role="button"
+            tabIndex={0}
+            aria-label={`${displayName} — Workspace Settings`}
             onClick={() => {
               setActiveTab('settings');
               if (onCloseMobile) onCloseMobile();
+            }}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' || e.key === ' ') {
+                e.preventDefault();
+                setActiveTab('settings');
+                if (onCloseMobile) onCloseMobile();
+              }
             }}
             title={`${displayName} — Workspace Settings`}
           >

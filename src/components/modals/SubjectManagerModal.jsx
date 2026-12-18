@@ -36,6 +36,17 @@ export default function SubjectManagerModal({
   const [statusFilter, setStatusFilter] = useState('all');
   const [topicSearch, setTopicSearch] = useState('');
   const [feedbackMsg, setFeedbackMsg] = useState('');
+  const [pendingPreset, setPendingPreset] = useState(null);
+  const [weightDrafts, setWeightDrafts] = useState({});
+
+  useEffect(() => {
+    if (!isOpen) return;
+    const onKeyDown = (e) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [isOpen, onClose]);
 
   useEffect(() => {
     if (isOpen && exam) {
@@ -47,6 +58,8 @@ export default function SubjectManagerModal({
       setTopicSearch('');
       setActiveTab(list.length === 0 ? 'add' : 'topics');
       setFeedbackMsg('');
+      setPendingPreset(null);
+      setWeightDrafts({});
     }
   }, [isOpen, exam]);
 
@@ -124,8 +137,7 @@ export default function SubjectManagerModal({
     commitUpdate(updated);
   };
 
-  const handleLoadPreset = (preset) => {
-    if (!preset || !preset.subjects) return;
+  const applyPresetSubjects = (preset) => {
     const mapped = preset.subjects.map((s, idx) => ({
       id: `sub-${Date.now()}-${idx}`,
       name: s.name,
@@ -134,13 +146,39 @@ export default function SubjectManagerModal({
       status: s.status || 'to_study'
     }));
     commitUpdate(mapped);
+    setPendingPreset(null);
     showTempFeedback(`Loaded ${mapped.length} topics`);
     setActiveTab('topics');
   };
 
+  const handleLoadPreset = (preset) => {
+    if (!preset || !preset.subjects) return;
+    if (subjects.length > 0) {
+      setPendingPreset(preset);
+      return;
+    }
+    applyPresetSubjects(preset);
+  };
+
   const handleUpdateWeight = (subId, weightVal) => {
+    setWeightDrafts((prev) => ({ ...prev, [subId]: weightVal }));
+    if (weightVal === '') return;
     const val = Math.max(0, Math.min(100, Number(weightVal) || 0));
     commitUpdate(subjects.map((s) => (s.id === subId ? { ...s, weightage: val } : s)));
+  };
+
+  const handleCommitWeightBlur = (subId, fallbackWeight) => {
+    const draft = weightDrafts[subId];
+    if (draft === undefined) return;
+    const val = draft === '' ? 0 : Math.max(0, Math.min(100, Number(draft) || 0));
+    setWeightDrafts((prev) => {
+      const next = { ...prev };
+      delete next[subId];
+      return next;
+    });
+    if (val !== fallbackWeight) {
+      commitUpdate(subjects.map((s) => (s.id === subId ? { ...s, weightage: val } : s)));
+    }
   };
 
   const handleBalance100 = () => {
@@ -178,6 +216,9 @@ export default function SubjectManagerModal({
       <div
         className="modal-content-card modal-sheet-shell modal-detail-wide"
         style={{ maxWidth: '820px' }}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="subject-manager-title"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Compact Sticky Header */}
@@ -187,11 +228,11 @@ export default function SubjectManagerModal({
               <span style={{ fontSize: '10.5px', fontWeight: '800', color: 'var(--primary)', letterSpacing: '0.6px', textTransform: 'uppercase' }}>
                 SYLLABUS & TOPIC MANAGER ({exam.category})
               </span>
-              <h3 className="modal-title" style={{ marginTop: '2px', wordBreak: 'break-word' }}>
+              <h3 id="subject-manager-title" className="modal-title" style={{ marginTop: '2px', wordBreak: 'break-word' }}>
                 {exam.title}
               </h3>
             </div>
-            <button type="button" className="modal-close-btn" onClick={onClose} title="Close">
+            <button type="button" className="modal-close-btn" onClick={onClose} title="Close" aria-label="Close modal">
               <X size={18} />
             </button>
           </div>
@@ -372,10 +413,11 @@ export default function SubjectManagerModal({
                           </button>
                           <input
                             type="number"
-                            min="1"
+                            min="0"
                             max="100"
-                            value={s.weightage}
+                            value={weightDrafts[s.id] !== undefined ? weightDrafts[s.id] : s.weightage}
                             onChange={(e) => handleUpdateWeight(s.id, e.target.value)}
+                            onBlur={() => handleCommitWeightBlur(s.id, s.weightage)}
                             className="form-input"
                             style={{ width: '54px', padding: '5px', fontSize: '12px', textAlign: 'center' }}
                             title="Edit weightage %"
@@ -467,6 +509,35 @@ export default function SubjectManagerModal({
                     ))}
                   </select>
                 </div>
+
+                {pendingPreset && (
+                  <div className="constraint-warning-box" style={{ marginTop: '10px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '10px', flexWrap: 'wrap' }}>
+                    <span className="constraint-warning-item">
+                      Replace {subjects.length} existing topic{subjects.length === 1 ? '' : 's'} with "{pendingPreset.name}"?
+                    </span>
+                    <div style={{ display: 'flex', gap: '8px' }}>
+                      <button
+                        type="button"
+                        className="btn-secondary"
+                        style={{ padding: '5px 10px', fontSize: '11.5px' }}
+                        onClick={() => {
+                          setPendingPreset(null);
+                          setSelectedPresetId('');
+                        }}
+                      >
+                        Cancel
+                      </button>
+                      <button
+                        type="button"
+                        className="btn-primary"
+                        style={{ padding: '5px 12px', fontSize: '11.5px' }}
+                        onClick={() => applyPresetSubjects(pendingPreset)}
+                      >
+                        Replace Topics
+                      </button>
+                    </div>
+                  </div>
+                )}
               </div>
 
               {/* One-Click Category Choices (Full Flow, No Nested Box Scrollbar) */}

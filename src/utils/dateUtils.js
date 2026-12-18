@@ -1,12 +1,33 @@
 // Dynamic date & real-time countdown utilities
 
 /**
- * Returns an ISO date string (YYYY-MM-DD) offset by `days` from today.
+ * Parses YYYY-MM-DD strings into a local Date without UTC day-shift bugs.
+ */
+export const parseLocalDate = (dateStr) => {
+  if (!dateStr) return null;
+  const trimmed = String(dateStr).trim();
+  if (/^\d{4}-\d{2}-\d{2}$/.test(trimmed)) {
+    const [y, m, d] = trimmed.split('-').map(Number);
+    const dt = new Date(y, m - 1, d);
+    if (dt.getFullYear() === y && dt.getMonth() === m - 1 && dt.getDate() === d) {
+      return dt;
+    }
+    return null;
+  }
+  const parsed = new Date(trimmed);
+  return Number.isNaN(parsed.getTime()) ? null : parsed;
+};
+
+/**
+ * Returns a local ISO date string (YYYY-MM-DD) offset by `days` from today.
  */
 export const getRelativeDate = (days = 0) => {
   const d = new Date();
   d.setDate(d.getDate() + days);
-  return d.toISOString().split('T')[0];
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return `${y}-${m}-${day}`;
 };
 
 /**
@@ -14,9 +35,8 @@ export const getRelativeDate = (days = 0) => {
  * Positive = future, 0 = today, Negative = past
  */
 export const getDaysDiff = (dateStr) => {
-  if (!dateStr) return null;
-  const target = new Date(dateStr);
-  if (isNaN(target.getTime())) return null;
+  const target = parseLocalDate(dateStr);
+  if (!target) return null;
   const today = new Date();
   today.setHours(0, 0, 0, 0);
   target.setHours(0, 0, 0, 0);
@@ -29,19 +49,17 @@ export const getDaysDiff = (dateStr) => {
  */
 export const getLiveCountdown = (dateStr, nowMs = Date.now(), endOfDay = false) => {
   if (!dateStr) return null;
-  const parts = String(dateStr).split('-').map(Number);
-  if (parts.length !== 3 || parts.some(isNaN)) {
-    const parsed = new Date(dateStr);
-    if (isNaN(parsed.getTime())) return null;
-    const diff = parsed.getTime() - nowMs;
-    return formatDiffMs(diff);
+  const trimmed = String(dateStr).trim();
+  if (/^\d{4}-\d{2}-\d{2}$/.test(trimmed)) {
+    const [y, m, d] = trimmed.split('-').map(Number);
+    const target = endOfDay
+      ? new Date(y, m - 1, d, 23, 59, 59, 999)
+      : new Date(y, m - 1, d, 9, 0, 0, 0);
+    return formatDiffMs(target.getTime() - nowMs);
   }
-  const [y, m, d] = parts;
-  const target = endOfDay
-    ? new Date(y, m - 1, d, 23, 59, 59, 999)
-    : new Date(y, m - 1, d, 9, 0, 0, 0);
-
-  return formatDiffMs(target.getTime() - nowMs);
+  const parsed = new Date(trimmed);
+  if (Number.isNaN(parsed.getTime())) return null;
+  return formatDiffMs(parsed.getTime() - nowMs);
 };
 
 function formatDiffMs(diffMs) {
@@ -114,11 +132,8 @@ export const getRegistrationState = (regStart, regEnd, registrationCompleted = f
  */
 export const formatDisplayDate = (dateStr) => {
   if (!dateStr) return 'TBA';
-  const parts = String(dateStr).split('-').map(Number);
-  const d = parts.length === 3 && !parts.some(isNaN)
-    ? new Date(parts[0], parts[1] - 1, parts[2])
-    : new Date(dateStr);
-  if (isNaN(d.getTime())) return dateStr;
+  const d = parseLocalDate(dateStr);
+  if (!d) return dateStr;
   return d.toLocaleDateString('en-US', {
     month: 'short',
     day: 'numeric',

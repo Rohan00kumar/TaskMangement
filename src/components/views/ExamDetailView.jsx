@@ -21,6 +21,7 @@ import {
   getRegistrationState,
   formatDisplayDate
 } from '../../utils/dateUtils';
+import { getSafeHttpUrl } from '../../utils/urlUtils';
 
 export default function ExamDetailView({
   exam,
@@ -105,6 +106,9 @@ export default function ExamDetailView({
       ? 'var(--pill-cyan-bg)'
       : 'var(--pill-green-bg)';
 
+  const safeWebsiteUrl = getSafeHttpUrl(exam.websiteUrl);
+  const safeYoutubeUrl = getSafeHttpUrl(exam.youtubeUrl);
+
   const pattern = exam.examPattern || {
     mode: 'Online CBT',
     duration: '180 Mins',
@@ -183,9 +187,9 @@ export default function ExamDetailView({
             </button>
           )}
 
-          {exam.websiteUrl && (
+          {safeWebsiteUrl && (
             <a
-              href={exam.websiteUrl}
+              href={safeWebsiteUrl}
               target="_blank"
               rel="noreferrer"
               className="btn-secondary"
@@ -196,9 +200,9 @@ export default function ExamDetailView({
             </a>
           )}
 
-          {exam.youtubeUrl && (
+          {safeYoutubeUrl && (
             <a
-              href={exam.youtubeUrl}
+              href={safeYoutubeUrl}
               target="_blank"
               rel="noreferrer"
               className="btn-secondary"

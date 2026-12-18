@@ -41,11 +41,20 @@ export default function StatCards({ stats, onSelectStat }) {
           <div
             key={card.id}
             className={`stat-pill-card ${card.colorClass}`}
+            role="button"
+            tabIndex={0}
+            aria-label={`Open ${card.label}`}
             onClick={() => onSelectStat && onSelectStat(card.id)}
+            onKeyDown={(e) => {
+              if ((e.key === 'Enter' || e.key === ' ') && onSelectStat) {
+                e.preventDefault();
+                onSelectStat(card.id);
+              }
+            }}
             title={`Open ${card.label}`}
           >
             <div className="stat-pill-icon-wrap">
-              <Icon size={20} strokeWidth={2.4} color="#0F172A" />
+              <Icon size={20} strokeWidth={2.4} />
             </div>
             <div className="stat-pill-info">
               <span className="stat-pill-num">{card.num}</span>

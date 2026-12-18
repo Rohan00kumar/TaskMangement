@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
 import {
   Folder,
   FolderOpen,
@@ -44,25 +44,10 @@ import {
   formatRelativeDate,
   getLanguageColor
 } from '../../utils/repoAnalyzer';
+import { loadRepoStudy, saveRepoStudy } from '../../services/storageService';
+import { getSafeHttpUrl } from '../../utils/urlUtils';
 
-const STUDY_STORAGE_KEY = 'pathflow_repo_study_v1';
-
-function loadStudyState() {
-  try {
-    const raw = localStorage.getItem(STUDY_STORAGE_KEY);
-    return raw ? JSON.parse(raw) : {};
-  } catch {
-    return {};
-  }
-}
-
-function saveStudyState(state) {
-  try {
-    localStorage.setItem(STUDY_STORAGE_KEY, JSON.stringify(state));
-  } catch {
-    // ignore storage quota errors
-  }
-}
+const MAX_DISPLAY_LINES = 3000;
 
 function GithubMark({ size = 18 }) {
   return (
@@ -185,7 +170,7 @@ export default function GithubView({
 
   const [treeItems, setTreeItems] = useState([]);
   const [repoLanguages, setRepoLanguages] = useState({});
-  const [repoManifests, setRepoManifests] = useState({ readme: '', packageJson: '', requirements: '' });
+  const [repoManifests, setRepoManifests] = useState({ readme: '', readmePath: '', packageJson: '', requirements: '' });
   const [isLoadingProject, setIsLoadingProject] = useState(false);
 
   const [fileSearch, setFileSearch] = useState('');
@@ -195,10 +180,18 @@ export default function GithubView({
   const [copiedCode, setCopiedCode] = useState(false);
 
   // Study Progress & Custom Notes per Repository
-  const [studyStateByRepo, setStudyStateByRepo] = useState(loadStudyState);
+  const [studyStateByRepo, setStudyStateByRepo] = useState(loadRepoStudy);
   const [customTopicTitle, setCustomTopicTitle] = useState('');
   const [customTopicNote, setCustomTopicNote] = useState('');
   const [savedTopicId, setSavedTopicId] = useState(null);
+
+  const workspaceAbortRef = useRef(null);
+  const repoAbortRef = useRef(null);
+  const fileAbortRef = useRef(null);
+
+  useEffect(() => {
+    if (globalSearch) setRepoSearch('');
+  }, [globalSearch]);
 
   useEffect(() => {
     if (githubConfig?.username) {
@@ -206,13 +199,18 @@ export default function GithubView({
       setTokenInput(githubConfig.token || '');
       loadGithubWorkspace(githubConfig.username, githubConfig.token || '', false);
     }
+    return () => {
+      workspaceAbortRef.current?.abort();
+      repoAbortRef.current?.abort();
+      fileAbortRef.current?.abort();
+    };
   }, []);
 
   const updateRepoStudy = (repoId, updater) => {
     setStudyStateByRepo((prev) => {
       const current = prev[repoId] || { completedIds: [], customTopics: [] };
       const next = { ...prev, [repoId]: updater(current) };
-      saveStudyState(next);
+      saveRepoStudy(next);
       return next;
     });
   };
@@ -221,14 +219,19 @@ export default function GithubView({
     const clean = (user || '').trim().replace(/^@/, '');
     if (!clean) return;
 
+    workspaceAbortRef.current?.abort();
+    const controller = new AbortController();
+    workspaceAbortRef.current = controller;
+
     setIsConnecting(true);
     setErrorMsg('');
 
     try {
       const [prof, repoList] = await Promise.all([
-        fetchGithubProfile(clean, token, skipCache),
-        fetchGithubRepos(clean, token, skipCache)
+        fetchGithubProfile(clean, token, skipCache, controller.signal),
+        fetchGithubRepos(clean, token, skipCache, controller.signal)
       ]);
+      if (controller.signal.aborted) return;
 
       setProfile(prof);
       setRepos(repoList);
@@ -237,6 +240,7 @@ export default function GithubView({
         onSaveGithubConfig({
           username: prof.login,
           token: token.trim(),
+          repoCount: repoList.length,
           profile: {
             login: prof.login,
             name: prof.name || prof.login,
@@ -251,9 +255,12 @@ export default function GithubView({
         });
       }
     } catch (err) {
+      if (err?.name === 'AbortError') return;
       setErrorMsg(err?.message || 'Unable to connect to GitHub profile.');
     } finally {
-      setIsConnecting(false);
+      if (workspaceAbortRef.current === controller) {
+        setIsConnecting(false);
+      }
     }
   };
 
@@ -290,12 +297,17 @@ export default function GithubView({
     const tok = tokenInput;
     const branch = repo.default_branch || 'main';
 
+    repoAbortRef.current?.abort();
+    fileAbortRef.current?.abort();
+    const controller = new AbortController();
+    repoAbortRef.current = controller;
+
     setSelectedRepo(repo);
     setProjectTab('overview');
     setActiveFile(null);
     setTreeItems([]);
     setRepoLanguages({});
-    setRepoManifests({ readme: '', packageJson: '', requirements: '' });
+    setRepoManifests({ readme: '', readmePath: '', packageJson: '', requirements: '' });
     setExpandedDirs({});
     setFileSearch('');
     setIsLoadingProject(true);
@@ -303,9 +315,10 @@ export default function GithubView({
 
     try {
       const [treeRes, langsRes] = await Promise.all([
-        fetchRepoTree(owner, repo.name, branch, tok),
-        fetchRepoLanguages(owner, repo.name, tok).catch(() => ({}))
+        fetchRepoTree(owner, repo.name, branch, tok, controller.signal),
+        fetchRepoLanguages(owner, repo.name, tok, controller.signal).catch(() => ({}))
       ]);
+      if (controller.signal.aborted) return;
 
       setTreeItems(treeRes.tree);
       setRepoLanguages(langsRes);
@@ -317,20 +330,25 @@ export default function GithubView({
       const reqNode = blobs.find((t) => /^(requirements\.txt|pyproject\.toml)$/i.test(t.path));
 
       const [readmeData, pkgData, reqData] = await Promise.all([
-        readmeNode ? fetchGithubFile(owner, repo.name, readmeNode.path, branch, tok).catch(() => null) : Promise.resolve(null),
-        pkgNode ? fetchGithubFile(owner, repo.name, pkgNode.path, branch, tok).catch(() => null) : Promise.resolve(null),
-        reqNode ? fetchGithubFile(owner, repo.name, reqNode.path, branch, tok).catch(() => null) : Promise.resolve(null)
+        readmeNode ? fetchGithubFile(owner, repo.name, readmeNode.path, branch, tok, controller.signal).catch(() => null) : Promise.resolve(null),
+        pkgNode ? fetchGithubFile(owner, repo.name, pkgNode.path, branch, tok, controller.signal).catch(() => null) : Promise.resolve(null),
+        reqNode ? fetchGithubFile(owner, repo.name, reqNode.path, branch, tok, controller.signal).catch(() => null) : Promise.resolve(null)
       ]);
+      if (controller.signal.aborted) return;
 
       setRepoManifests({
         readme: readmeData?.content || '',
+        readmePath: readmeNode?.path || '',
         packageJson: pkgData?.content || '',
         requirements: reqData?.content || ''
       });
     } catch (err) {
+      if (err?.name === 'AbortError') return;
       setErrorMsg(err?.message || 'Could not load repository details.');
     } finally {
-      setIsLoadingProject(false);
+      if (repoAbortRef.current === controller) {
+        setIsLoadingProject(false);
+      }
     }
   };
 
@@ -340,6 +358,10 @@ export default function GithubView({
     const branch = selectedRepo?.default_branch || 'main';
     if (!owner || !repoName || !filePath) return;
 
+    fileAbortRef.current?.abort();
+    const controller = new AbortController();
+    fileAbortRef.current = controller;
+
     if (switchToCodeTab) {
       setProjectTab('code');
     }
@@ -347,12 +369,16 @@ export default function GithubView({
     setIsLoadingFile(true);
     setErrorMsg('');
     try {
-      const fileData = await fetchGithubFile(owner, repoName, filePath, branch, tokenInput);
+      const fileData = await fetchGithubFile(owner, repoName, filePath, branch, tokenInput, controller.signal);
+      if (controller.signal.aborted) return;
       setActiveFile(fileData);
     } catch (err) {
+      if (err?.name === 'AbortError') return;
       setErrorMsg(err?.message || 'Failed to read file contents.');
     } finally {
-      setIsLoadingFile(false);
+      if (fileAbortRef.current === controller) {
+        setIsLoadingFile(false);
+      }
     }
   };
 
@@ -479,6 +505,23 @@ export default function GithubView({
     return (activeFile.content || '').split('\n');
   }, [activeFile]);
 
+  const displayedCodeLines = useMemo(
+    () => codeLines.slice(0, MAX_DISPLAY_LINES),
+    [codeLines]
+  );
+
+  const matchingFileBlobs = useMemo(() => {
+    const q = fileSearch.trim().toLowerCase();
+    if (!q) return [];
+    return treeItems.filter((t) => t.type === 'blob' && t.path.toLowerCase().includes(q));
+  }, [treeItems, fileSearch]);
+
+  const safeProfileUrl = getSafeHttpUrl(profile?.html_url);
+  const safeRepoUrl = getSafeHttpUrl(selectedRepo?.html_url);
+  const safeHomepageUrl = getSafeHttpUrl(selectedRepo?.homepage, { allowImplicitHttps: true });
+  const safeActiveFileHtmlUrl = getSafeHttpUrl(activeFile?.htmlUrl);
+  const safeActiveFileDownloadUrl = getSafeHttpUrl(activeFile?.downloadUrl);
+
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '18px' }}>
       {/* Connect GitHub Bar / Profile Header */}
@@ -555,16 +598,20 @@ export default function GithubView({
                 <h2 style={{ fontSize: '18px', fontWeight: '800', color: 'var(--text-dark)' }}>
                   {profile.name || profile.login}
                 </h2>
-                <a
-                  href={profile.html_url}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="minimal-topic-chip"
-                  style={{ textDecoration: 'none', display: 'inline-flex', alignItems: 'center', gap: '4px', background: 'var(--bg-card)' }}
-                >
-                  <span>@{profile.login}</span>
-                  <ExternalLink size={11} />
-                </a>
+                {safeProfileUrl ? (
+                  <a
+                    href={safeProfileUrl}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="minimal-topic-chip"
+                    style={{ textDecoration: 'none', display: 'inline-flex', alignItems: 'center', gap: '4px', background: 'var(--bg-card)' }}
+                  >
+                    <span>@{profile.login}</span>
+                    <ExternalLink size={11} />
+                  </a>
+                ) : (
+                  <span className="minimal-topic-chip">@{profile.login}</span>
+                )}
               </div>
               {profile.bio && (
                 <p style={{ fontSize: '12px', color: 'var(--text-muted)', marginTop: '3px' }}>
@@ -880,9 +927,9 @@ export default function GithubView({
                     )}
                   </button>
                 )}
-                {selectedRepo.homepage && (
+                {safeHomepageUrl && (
                   <a
-                    href={selectedRepo.homepage.startsWith('http') ? selectedRepo.homepage : `https://${selectedRepo.homepage}`}
+                    href={safeHomepageUrl}
                     target="_blank"
                     rel="noreferrer"
                     className="btn-secondary"
@@ -892,16 +939,18 @@ export default function GithubView({
                     <span>Live Demo</span>
                   </a>
                 )}
-                <a
-                  href={selectedRepo.html_url}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="btn-primary"
-                  style={{ padding: '7px 14px', fontSize: '12px', textDecoration: 'none', display: 'inline-flex', alignItems: 'center', gap: '5px' }}
-                >
-                  <span>Open on GitHub</span>
-                  <ExternalLink size={12} />
-                </a>
+                {safeRepoUrl && (
+                  <a
+                    href={safeRepoUrl}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="btn-primary"
+                    style={{ padding: '7px 14px', fontSize: '12px', textDecoration: 'none', display: 'inline-flex', alignItems: 'center', gap: '5px' }}
+                  >
+                    <span>Open on GitHub</span>
+                    <ExternalLink size={12} />
+                  </a>
+                )}
               </div>
             </div>
           </div>
@@ -1006,14 +1055,16 @@ export default function GithubView({
                         <FileText size={15} color="var(--teal)" />
                         <span>README Highlights</span>
                       </span>
-                      <button
-                        type="button"
-                        className="btn-text-link"
-                        style={{ fontSize: '11px' }}
-                        onClick={() => handleReadFile('README.md', true)}
-                      >
-                        Read Full File
-                      </button>
+                      {repoManifests.readmePath && (
+                        <button
+                          type="button"
+                          className="btn-text-link"
+                          style={{ fontSize: '11px' }}
+                          onClick={() => handleReadFile(repoManifests.readmePath, true)}
+                        >
+                          Read Full File
+                        </button>
+                      )}
                     </div>
                     <div className="gh-readme-preview">{projectAnalysis.readmeSummary}</div>
                   </div>
@@ -1186,10 +1237,8 @@ export default function GithubView({
 
                   <div className="gh-tree-scroll">
                     {fileSearch.trim() ? (
-                      treeItems
-                        .filter((t) => t.type === 'blob' && t.path.toLowerCase().includes(fileSearch.trim().toLowerCase()))
-                        .slice(0, 60)
-                        .map((item) => (
+                      <>
+                        {matchingFileBlobs.slice(0, 60).map((item) => (
                           <button
                             key={item.path}
                             type="button"
@@ -1200,7 +1249,13 @@ export default function GithubView({
                             <FileCode2 size={13} />
                             <span className="gh-tree-name">{item.path}</span>
                           </button>
-                        ))
+                        ))}
+                        {matchingFileBlobs.length > 60 && (
+                          <div style={{ padding: '8px 10px', fontSize: '11px', color: 'var(--text-muted)' }}>
+                            Showing 60 of {matchingFileBlobs.length} matches. Refine search to narrow results.
+                          </div>
+                        )}
+                      </>
                     ) : (
                       nestedTree.map((node) => (
                         <FileTreeNode
@@ -1258,9 +1313,9 @@ export default function GithubView({
                               <span>{copiedCode ? 'Copied' : 'Copy'}</span>
                             </button>
                           )}
-                          {activeFile.htmlUrl && (
+                          {safeActiveFileHtmlUrl && (
                             <a
-                              href={activeFile.htmlUrl}
+                              href={safeActiveFileHtmlUrl}
                               target="_blank"
                               rel="noreferrer"
                               className="icon-arrow-btn"
@@ -1274,9 +1329,9 @@ export default function GithubView({
 
                       {activeFile.isBinary ? (
                         <div style={{ padding: '24px', textAlign: 'center' }}>
-                          {/\.(png|jpe?g|gif|webp|svg)$/i.test(activeFile.name) && activeFile.downloadUrl ? (
+                          {/\.(png|jpe?g|gif|webp|svg)$/i.test(activeFile.name) && safeActiveFileDownloadUrl ? (
                             <img
-                              src={activeFile.downloadUrl}
+                              src={safeActiveFileDownloadUrl}
                               alt={activeFile.name}
                               style={{ maxWidth: '100%', maxHeight: '360px', borderRadius: '8px' }}
                             />
@@ -1288,9 +1343,14 @@ export default function GithubView({
                         </div>
                       ) : (
                         <div className="gh-code-scroll">
+                          {codeLines.length > MAX_DISPLAY_LINES && (
+                            <div style={{ padding: '8px 14px', fontSize: '11.5px', color: 'var(--amber)', borderBottom: '1px solid var(--border)', fontWeight: '700' }}>
+                              Showing first {MAX_DISPLAY_LINES.toLocaleString()} of {codeLines.length.toLocaleString()} lines to keep the browser responsive. Open on GitHub to view full file.
+                            </div>
+                          )}
                           <table className="gh-code-table">
                             <tbody>
-                              {codeLines.map((line, i) => (
+                              {displayedCodeLines.map((line, i) => (
                                 <tr key={i}>
                                   <td className="gh-line-num">{i + 1}</td>
                                   <td className="gh-line-code">{line}</td>

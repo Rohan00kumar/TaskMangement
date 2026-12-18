@@ -1,5 +1,5 @@
-import React, { useState, useRef } from 'react';
-import { Download, Upload, RotateCcw, Check, Sun, Moon } from 'lucide-react';
+import React, { useState, useEffect, useRef } from 'react';
+import { Download, Upload, RotateCcw, Check, Sun, Moon, AlertCircle, Sparkles } from 'lucide-react';
 
 export default function SettingsView({
   user,
@@ -14,13 +14,32 @@ export default function SettingsView({
   const [role, setRole] = useState(user?.role || 'Exam & Course Tracker');
   const [brand, setBrand] = useState(user?.brandName || 'PathFlow');
   const [savedMsg, setSavedMsg] = useState(false);
-  const [importMsg, setImportMsg] = useState('');
+  const [importStatus, setImportStatus] = useState({ text: '', isError: false });
+  const [pendingAction, setPendingAction] = useState(null); // null | 'clear' | 'demo'
   const importInputRef = useRef(null);
+
+  // Sync local form fields whenever workspace user changes (e.g. after import or reset)
+  useEffect(() => {
+    setName(user?.name || 'Workspace');
+    setRole(user?.role || 'Exam & Course Tracker');
+    setBrand(user?.brandName || 'PathFlow');
+  }, [user?.name, user?.role, user?.brandName]);
+
+  const showImportFeedback = (text, isError = false) => {
+    setImportStatus({ text, isError });
+    setTimeout(() => {
+      setImportStatus((prev) => (prev.text === text ? { text: '', isError: false } : prev));
+    }, 3500);
+  };
 
   const handleSubmit = (e) => {
     e.preventDefault();
     if (onUpdateUser) {
-      onUpdateUser({ name, role, brandName: brand });
+      onUpdateUser({
+        name: name.trim() || 'Workspace',
+        role: role.trim() || 'Exam & Course Tracker',
+        brandName: brand.trim() || 'PathFlow'
+      });
     }
     setSavedMsg(true);
     setTimeout(() => setSavedMsg(false), 2500);
@@ -35,12 +54,14 @@ export default function SettingsView({
         const parsed = JSON.parse(String(ev.target?.result || '{}'));
         if (onImportData) {
           onImportData(parsed);
-          setImportMsg('Backup restored successfully');
-          setTimeout(() => setImportMsg(''), 3000);
+          showImportFeedback('Backup restored successfully', false);
         }
-      } catch {
-        setImportMsg('Invalid JSON backup file');
+      } catch (err) {
+        showImportFeedback(err?.message || 'Invalid JSON backup file', true);
       }
+    };
+    reader.onerror = () => {
+      showImportFeedback('Could not read the selected file', true);
     };
     reader.readAsText(file);
     e.target.value = '';
@@ -61,7 +82,8 @@ export default function SettingsView({
         </h3>
 
         <div className="form-row-2">
-          <div
+          <button
+            type="button"
             className={`theme-card-option ${theme === 'light' ? 'active' : ''}`}
             onClick={() => theme === 'dark' && onToggleTheme && onToggleTheme()}
           >
@@ -78,9 +100,10 @@ export default function SettingsView({
               </div>
               {theme === 'light' && <Check size={16} color="var(--primary)" />}
             </div>
-          </div>
+          </button>
 
-          <div
+          <button
+            type="button"
             className={`theme-card-option ${theme === 'dark' ? 'active' : ''}`}
             onClick={() => theme === 'light' && onToggleTheme && onToggleTheme()}
           >
@@ -97,7 +120,7 @@ export default function SettingsView({
               </div>
               {theme === 'dark' && <Check size={16} color="var(--primary)" />}
             </div>
-          </div>
+          </button>
         </div>
       </div>
 
@@ -110,8 +133,9 @@ export default function SettingsView({
         <form onSubmit={handleSubmit}>
           <div className="form-row-2">
             <div className="form-group">
-              <label className="form-label">Display Name</label>
+              <label className="form-label" htmlFor="settings-name">Display Name</label>
               <input
+                id="settings-name"
                 type="text"
                 className="form-input"
                 value={name}
@@ -119,8 +143,9 @@ export default function SettingsView({
               />
             </div>
             <div className="form-group">
-              <label className="form-label">Subtitle</label>
+              <label className="form-label" htmlFor="settings-role">Subtitle</label>
               <input
+                id="settings-role"
                 type="text"
                 className="form-input"
                 value={role}
@@ -130,8 +155,9 @@ export default function SettingsView({
           </div>
 
           <div className="form-group">
-            <label className="form-label">App Title</label>
+            <label className="form-label" htmlFor="settings-brand">App Title</label>
             <input
+              id="settings-brand"
               type="text"
               className="form-input"
               value={brand}
@@ -154,9 +180,12 @@ export default function SettingsView({
 
       {/* Backup & Restore */}
       <div className="card-panel">
-        <h3 style={{ fontSize: '16px', fontWeight: '800', marginBottom: '16px', color: 'var(--text-dark)' }}>
+        <h3 style={{ fontSize: '16px', fontWeight: '800', marginBottom: '8px', color: 'var(--text-dark)' }}>
           Backup & Workspace Data
         </h3>
+        <p style={{ fontSize: '12px', color: 'var(--text-muted)', marginBottom: '16px' }}>
+          Exports include exams, courses, milestones, and repo study notes. GitHub Personal Access Tokens are automatically excluded for security.
+        </p>
 
         <div style={{ display: 'flex', gap: '12px', flexWrap: 'wrap', alignItems: 'center' }}>
           <button
@@ -172,7 +201,7 @@ export default function SettingsView({
           <input
             ref={importInputRef}
             type="file"
-            accept=".json"
+            accept=".json,application/json"
             onChange={handleImportFile}
             style={{ display: 'none' }}
           />
@@ -188,20 +217,81 @@ export default function SettingsView({
 
           <button
             type="button"
-            onClick={onResetData}
+            onClick={() => setPendingAction('demo')}
+            className="btn-secondary"
+            style={{ display: 'flex', alignItems: 'center', gap: '6px' }}
+          >
+            <Sparkles size={14} color="var(--primary)" />
+            <span>Restore Demo Seed</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setPendingAction('clear')}
             className="btn-secondary"
             style={{ display: 'flex', alignItems: 'center', gap: '6px', color: 'var(--danger)' }}
           >
             <RotateCcw size={14} />
             <span>Clear All Data</span>
           </button>
-
-          {importMsg && (
-            <span style={{ fontSize: '12px', color: 'var(--sage)', fontWeight: '700' }}>
-              {importMsg}
-            </span>
-          )}
         </div>
+
+        {pendingAction && (
+          <div className="constraint-warning-box" style={{ marginTop: '14px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '12px', flexWrap: 'wrap' }}>
+            <span className="constraint-warning-item">
+              {pendingAction === 'clear'
+                ? 'Remove all exams, courses, milestones, repo notes, and GitHub settings? This leaves an empty workspace.'
+                : 'Reset all workspace data back to the default demo dataset?'}
+            </span>
+            <div style={{ display: 'flex', gap: '8px' }}>
+              <button
+                type="button"
+                className="btn-secondary"
+                style={{ padding: '6px 12px', fontSize: '12px' }}
+                onClick={() => setPendingAction(null)}
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                className="btn-primary"
+                style={{
+                  padding: '6px 12px',
+                  fontSize: '12px',
+                  background: pendingAction === 'clear' ? 'var(--danger)' : 'var(--primary)'
+                }}
+                onClick={() => {
+                  const restoreDemo = pendingAction === 'demo';
+                  setPendingAction(null);
+                  if (onResetData) onResetData(restoreDemo);
+                  showImportFeedback(
+                    restoreDemo ? 'Demo workspace restored' : 'Workspace cleared',
+                    false
+                  );
+                }}
+              >
+                Confirm
+              </button>
+            </div>
+          </div>
+        )}
+
+        {importStatus.text && (
+          <div
+            style={{
+              marginTop: '12px',
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: '6px',
+              fontSize: '12px',
+              color: importStatus.isError ? 'var(--danger)' : 'var(--sage)',
+              fontWeight: '700'
+            }}
+          >
+            {importStatus.isError ? <AlertCircle size={14} /> : <Check size={14} />}
+            <span>{importStatus.text}</span>
+          </div>
+        )}
       </div>
     </div>
   );

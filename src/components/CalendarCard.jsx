@@ -1,15 +1,10 @@
 import React, { useMemo } from 'react';
 import { ChevronLeft, ChevronRight, Calendar as CalIcon, ArrowRight } from 'lucide-react';
-import { getDaysDiff, formatDisplayDate } from '../utils/dateUtils';
+import { getDaysDiff, formatDisplayDate, parseLocalDate } from '../utils/dateUtils';
 
 function parseIsoParts(dateStr) {
-  if (!dateStr) return null;
-  const parts = String(dateStr).split('-').map(Number);
-  if (parts.length === 3 && !parts.some(isNaN)) {
-    return { year: parts[0], month: parts[1] - 1, day: parts[2] };
-  }
-  const d = new Date(dateStr);
-  if (isNaN(d.getTime())) return null;
+  const d = parseLocalDate(dateStr);
+  if (!d) return null;
   return { year: d.getFullYear(), month: d.getMonth(), day: d.getDate() };
 }
 
@@ -180,8 +175,17 @@ export default function CalendarCard({
               key={idx}
               className={classes}
               title={tooltipText}
+              role={!item.muted ? 'button' : undefined}
+              tabIndex={!item.muted ? 0 : undefined}
+              aria-label={!item.muted ? `${monthYearLabel} ${item.day}` : undefined}
               onClick={() => {
                 if (!item.muted && onSelectDay) {
+                  onSelectDay(item.day);
+                }
+              }}
+              onKeyDown={(e) => {
+                if (!item.muted && onSelectDay && (e.key === 'Enter' || e.key === ' ')) {
+                  e.preventDefault();
                   onSelectDay(item.day);
                 }
               }}
@@ -242,7 +246,7 @@ export default function CalendarCard({
                 title={`${item.exam.title} (${formatDisplayDate(item.dateStr)})`}
               >
                 <span style={{ color: item.kind === 'Exam' ? 'var(--primary)' : '#C23B60', fontWeight: '800' }}>
-                  {new Date(item.dateStr).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}
+                  {(parseLocalDate(item.dateStr) || new Date()).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}
                 </span>
                 <span>{item.shortName}</span>
               </button>

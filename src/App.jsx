@@ -6,6 +6,9 @@ import {
   saveWorkspace,
   clearWorkspace,
   sanitizeWorkspace,
+  sanitizeRepoStudy,
+  saveRepoStudy,
+  buildSafeExportPayload,
   loadTheme,
   saveTheme
 } from './services/storageService';
@@ -45,6 +48,7 @@ export default function App() {
   const [editingExamId, setEditingExamId] = useState(null);
   const [subjectManagerExamId, setSubjectManagerExamId] = useState(null);
   const [detailExamId, setDetailExamId] = useState(null);
+  const [storageWarning, setStorageWarning] = useState('');
 
   const editingExam = useMemo(
     () => (data.exams || []).find((e) => e.id === editingExamId) || null,
@@ -56,7 +60,7 @@ export default function App() {
     [data.exams, subjectManagerExamId]
   );
 
-  // Sync Theme
+  // Sync Theme & Document Title
   useEffect(() => {
     saveTheme(theme);
     if (theme === 'dark') {
@@ -66,6 +70,12 @@ export default function App() {
     }
   }, [theme]);
 
+  useEffect(() => {
+    const brand = data.user?.brandName || 'PathFlow';
+    const userName = data.user?.name || 'Workspace';
+    document.title = `${brand} | ${userName}`;
+  }, [data.user?.brandName, data.user?.name]);
+
   const handleToggleTheme = () => {
     setTheme((prev) => (prev === 'light' ? 'dark' : 'light'));
   };
@@ -74,7 +84,10 @@ export default function App() {
   const commitWorkspace = (updater) => {
     setData((prev) => {
       const next = typeof updater === 'function' ? updater(prev) : updater;
-      saveWorkspace(next);
+      const saved = saveWorkspace(next);
+      setStorageWarning(
+        saved ? '' : 'Browser storage limit reached — latest changes could not be saved locally.'
+      );
       return next;
     });
   };
@@ -153,7 +166,7 @@ export default function App() {
         totalExams: exams.length,
         liveRegistrations,
         totalCourses: courses.length,
-        githubRepos: data.github?.profile?.public_repos || 0
+        githubRepos: data.github?.repoCount ?? data.github?.profile?.public_repos ?? 0
       }
     };
   }, [data]);
@@ -332,14 +345,15 @@ export default function App() {
     }));
   };
 
-  const handleResetData = () => {
-    if (window.confirm('Clear all saved exams, courses, milestones, and GitHub settings?')) {
-      setData(clearWorkspace());
-    }
+  const handleResetData = (restoreDemo = false) => {
+    setDetailExamId(null);
+    setStorageWarning('');
+    setData(clearWorkspace({ restoreDemo }));
   };
 
   const handleExportData = () => {
-    const jsonStr = JSON.stringify(data, null, 2);
+    const safePayload = buildSafeExportPayload(data);
+    const jsonStr = JSON.stringify(safePayload, null, 2);
     const blob = new Blob([jsonStr], { type: 'application/json' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
@@ -350,7 +364,17 @@ export default function App() {
   };
 
   const handleImportData = (parsedJson) => {
+    if (!parsedJson || typeof parsedJson !== 'object' || Array.isArray(parsedJson)) {
+      throw new Error('Backup file must contain a JSON object.');
+    }
+    const hasKnownKey = ['exams', 'courses', 'milestones', 'user', 'github'].some((k) => k in parsedJson);
+    if (!hasKnownKey) {
+      throw new Error('File does not match PathFlow workspace backup format.');
+    }
     const sanitized = sanitizeWorkspace(parsedJson);
+    if (parsedJson.repoStudy && typeof parsedJson.repoStudy === 'object') {
+      saveRepoStudy(sanitizeRepoStudy(parsedJson.repoStudy));
+    }
     commitWorkspace(sanitized);
   };
 
@@ -361,8 +385,7 @@ export default function App() {
         activeTab={activeTab}
         setActiveTab={(tab) => {
           setActiveTab(tab);
-          if (tab !== 'exams') setDetailExamId(null);
-          else setDetailExamId(null);
+          setDetailExamId(null);
         }}
         user={data.user}
         githubProfile={data.github?.profile}
@@ -388,6 +411,12 @@ export default function App() {
           onNextMonth={handleNextMonth}
           onOpenMobileMenu={() => setIsMobileMenuOpen(true)}
         />
+
+        {storageWarning && (
+          <div className="gh-error-banner" style={{ marginBottom: '14px' }}>
+            <span>{storageWarning}</span>
+          </div>
+        )}
 
         <div key={activeTab} className="view-transition-stage">
         {activeTab === 'dashboard' && (

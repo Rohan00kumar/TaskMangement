@@ -19,7 +19,8 @@ import {
   SYLLABUS_GROUP_OPTIONS,
   OPEN_SYLLABUS_PRESETS
 } from '../../services/syllabusCatalog';
-import { getRelativeDate } from '../../utils/dateUtils';
+import { getRelativeDate, parseLocalDate } from '../../utils/dateUtils';
+import { getSafeHttpUrl } from '../../utils/urlUtils';
 
 export default function AddTaskModal({
   isOpen,
@@ -51,6 +52,7 @@ export default function AddTaskModal({
   const [totalQuestions, setTotalQuestions] = useState('100 Questions');
   const [negativeMarking, setNegativeMarking] = useState('-0.33 per wrong');
   const [websiteUrl, setWebsiteUrl] = useState('');
+  const [youtubeUrl, setYoutubeUrl] = useState('');
   const [examSubjects, setExamSubjects] = useState([]);
   const [registrationCompleted, setRegistrationCompleted] = useState(false);
   const [selectedPresetId, setSelectedPresetId] = useState('');
@@ -73,9 +75,19 @@ export default function AddTaskModal({
 
   // Milestone Event state
   const [eventTitle, setEventTitle] = useState('');
+  const [eventDate, setEventDate] = useState('');
   const [eventTime, setEventTime] = useState('10:00 AM');
   const [eventTag, setEventTag] = useState('Study');
   const [eventAccent, setEventAccent] = useState('blue');
+
+  useEffect(() => {
+    if (!isOpen) return;
+    const onKeyDown = (e) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [isOpen, onClose]);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -101,6 +113,7 @@ export default function AddTaskModal({
       setTotalQuestions(editingExam.examPattern?.totalQuestions || '100 Questions');
       setNegativeMarking(editingExam.examPattern?.negativeMarking || '-0.33 per wrong');
       setWebsiteUrl(editingExam.websiteUrl || '');
+      setYoutubeUrl(editingExam.youtubeUrl || '');
       setRegistrationCompleted(Boolean(editingExam.registrationCompleted));
       setExamSubjects(Array.isArray(editingExam.subjects) ? editingExam.subjects : []);
     } else {
@@ -119,6 +132,7 @@ export default function AddTaskModal({
       setTotalQuestions('100 Questions');
       setNegativeMarking('-0.33 per wrong');
       setWebsiteUrl('');
+      setYoutubeUrl('');
       setRegistrationCompleted(false);
       setExamSubjects([]);
       setCustomSubName('');
@@ -135,6 +149,7 @@ export default function AddTaskModal({
       setCourseNotes('');
 
       setEventTitle('');
+      setEventDate('');
       setEventTime('10:00 AM');
       setEventTag('Study');
       setEventAccent('blue');
@@ -192,7 +207,12 @@ export default function AddTaskModal({
 
   const handleUpdateSubjectWeight = (id, weight) => {
     setExamSubjects((prev) =>
-      prev.map((s) => (s.id === id ? { ...s, weightage: Number(weight) || 0 } : s))
+      prev.map((s) => {
+        if (s.id !== id) return s;
+        if (weight === '') return { ...s, weightage: '' };
+        const n = Math.max(0, Math.min(100, Number(weight) || 0));
+        return { ...s, weightage: n };
+      })
     );
   };
 
@@ -251,6 +271,7 @@ export default function AddTaskModal({
         if (item.targetMarks !== undefined) setTargetMarks(String(item.targetMarks));
         if (item.totalMarks !== undefined) setExamTotalMarks(String(item.totalMarks));
         if (item.websiteUrl) setWebsiteUrl(item.websiteUrl);
+        if (item.youtubeUrl) setYoutubeUrl(item.youtubeUrl);
         if (Array.isArray(item.subjects)) {
           setExamSubjects(
             item.subjects.map((s, idx) => ({
@@ -273,19 +294,26 @@ export default function AddTaskModal({
   const totalSyllabusWeight = examSubjects.reduce((sum, s) => sum + (Number(s.weightage) || 0), 0);
 
   const examConstraints = [];
-  if (regStart && regEnd && new Date(regEnd) < new Date(regStart)) {
+  const parsedRegStart = parseLocalDate(regStart);
+  const parsedRegEnd = parseLocalDate(regEnd);
+  const parsedExamDate = parseLocalDate(examDate);
+
+  if (parsedRegStart && parsedRegEnd && parsedRegEnd < parsedRegStart) {
     examConstraints.push('Registration end date cannot be earlier than start date.');
   }
-  if (regEnd && examDate && new Date(examDate) < new Date(regEnd)) {
+  if (parsedRegEnd && parsedExamDate && parsedExamDate < parsedRegEnd) {
     examConstraints.push('Exam date should be on or after the registration closing date.');
   }
-  const totalNum = Number(examTotalMarks) || 0;
-  const cutoffNum = Number(cutoffMarks) || 0;
-  const targetNum = Number(targetMarks) || 0;
-  if (totalNum > 0 && cutoffNum > totalNum) {
+  const totalNum = examTotalMarks === '' ? NaN : Number(examTotalMarks);
+  const cutoffNum = cutoffMarks === '' ? 0 : Number(cutoffMarks);
+  const targetNum = targetMarks === '' ? 0 : Number(targetMarks);
+  if (!Number.isFinite(totalNum) || totalNum <= 0) {
+    examConstraints.push('Total marks must be greater than 0.');
+  }
+  if (Number.isFinite(totalNum) && totalNum > 0 && cutoffNum > totalNum) {
     examConstraints.push('Cutoff marks cannot exceed Total marks.');
   }
-  if (totalNum > 0 && targetNum > totalNum) {
+  if (Number.isFinite(totalNum) && totalNum > 0 && targetNum > totalNum) {
     examConstraints.push('Target score cannot exceed Total marks.');
   }
   if (targetNum > 0 && cutoffNum > 0 && targetNum < cutoffNum) {
@@ -314,7 +342,7 @@ export default function AddTaskModal({
     setExamSubjects(normalized);
   };
 
-  const hasHardDateError = Boolean(regStart && regEnd && new Date(regEnd) < new Date(regStart));
+  const hasHardDateError = Boolean(parsedRegStart && parsedRegEnd && parsedRegEnd < parsedRegStart);
 
   const handleSave = (e) => {
     if (e) e.preventDefault();
@@ -331,6 +359,34 @@ export default function AddTaskModal({
         setValidationMsg('Fix the registration date order before saving.');
         return;
       }
+      const cleanWebsite = getSafeHttpUrl(websiteUrl);
+      if (websiteUrl.trim() && !cleanWebsite) {
+        setExamStep('basics');
+        setValidationMsg('Official Portal URL must start with http:// or https://.');
+        return;
+      }
+      const cleanYoutube = getSafeHttpUrl(youtubeUrl);
+      if (youtubeUrl.trim() && !cleanYoutube) {
+        setExamStep('basics');
+        setValidationMsg('Strategy / Video URL must start with http:// or https://.');
+        return;
+      }
+      if (!Number.isFinite(totalNum) || totalNum <= 0) {
+        setExamStep('pattern');
+        setValidationMsg('Total marks must be greater than 0.');
+        return;
+      }
+      if (cutoffNum < 0 || targetNum < 0 || cutoffNum > totalNum || targetNum > totalNum) {
+        setExamStep('pattern');
+        setValidationMsg('Cutoff and Target marks must be between 0 and Total marks.');
+        return;
+      }
+
+      const cleanSubjects = examSubjects.map((s) => ({
+        ...s,
+        weightage: Math.max(0, Math.min(100, Number(s.weightage) || 0))
+      }));
+
       const payload = {
         id: editingExam ? editingExam.id : `exam-${Date.now()}`,
         title: examTitle.trim(),
@@ -340,7 +396,7 @@ export default function AddTaskModal({
         registrationStart: regStart,
         registrationEnd: regEnd,
         examDate,
-        totalMarks: totalNum || 100,
+        totalMarks: totalNum,
         cutoffMarks: cutoffNum,
         targetMarks: targetNum,
         examPattern: {
@@ -351,8 +407,9 @@ export default function AddTaskModal({
         },
         registrationCompleted,
         status: registrationCompleted ? 'in_preparation' : 'registering',
-        websiteUrl: websiteUrl.trim(),
-        subjects: examSubjects
+        websiteUrl: cleanWebsite,
+        youtubeUrl: cleanYoutube,
+        subjects: cleanSubjects
       };
 
       if (editingExam && onUpdateExam) {
@@ -365,6 +422,11 @@ export default function AddTaskModal({
         setValidationMsg('Please enter a course or study resource title.');
         return;
       }
+      const cleanCertUrl = getSafeHttpUrl(courseCertUrl);
+      if (courseCertUrl.trim() && !cleanCertUrl) {
+        setValidationMsg('Resource URL must start with http:// or https://.');
+        return;
+      }
       if (onAddCourse) {
         onAddCourse({
           id: `res-${Date.now()}`,
@@ -374,7 +436,7 @@ export default function AddTaskModal({
           category: courseCategory,
           resourceType: courseResourceType,
           status: courseStatus,
-          certificateUrl: courseCertUrl.trim(),
+          certificateUrl: cleanCertUrl,
           keyLearnings: courseNotes.trim()
         });
       }
@@ -387,6 +449,7 @@ export default function AddTaskModal({
         onAddTimelineEvent({
           id: `ev-${Date.now()}`,
           title: eventTitle.trim(),
+          date: eventDate,
           time: eventTime,
           tag: eventTag.trim() || 'Focus',
           accent: eventAccent,
@@ -403,15 +466,18 @@ export default function AddTaskModal({
       <div
         className="modal-content-card modal-sheet-shell"
         style={{ maxWidth: '720px' }}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="add-task-modal-title"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Sticky Header */}
         <div className="modal-sheet-header">
           <div className="modal-header">
-            <h3 className="modal-title">
+            <h3 id="add-task-modal-title" className="modal-title">
               {editingExam ? 'Edit Exam & Syllabus' : 'Add to Workspace'}
             </h3>
-            <button type="button" className="modal-close-btn" onClick={onClose} title="Close">
+            <button type="button" className="modal-close-btn" onClick={onClose} title="Close" aria-label="Close modal">
               <X size={18} />
             </button>
           </div>
@@ -473,7 +539,7 @@ export default function AddTaskModal({
         </div>
 
         {/* Single Clean Scroll Body (Zero Nested Scrollbars) */}
-        <form id="add-workspace-form" onSubmit={handleSave} className="modal-sheet-body">
+        <form id="add-workspace-form" noValidate onSubmit={handleSave} className="modal-sheet-body">
           {validationMsg && (
             <div className="constraint-warning-box">
               <span className="constraint-warning-item">{validationMsg}</span>
@@ -616,15 +682,27 @@ export default function AddTaskModal({
                 </div>
               </div>
 
-              <div className="form-group" style={{ marginBottom: 0 }}>
-                <label className="form-label">Official Portal URL</label>
-                <input
-                  type="url"
-                  placeholder="https://..."
-                  value={websiteUrl}
-                  onChange={(e) => setWebsiteUrl(e.target.value)}
-                  className="form-input"
-                />
+              <div className="form-row-2" style={{ marginBottom: 0 }}>
+                <div className="form-group" style={{ marginBottom: 0 }}>
+                  <label className="form-label">Official Portal URL</label>
+                  <input
+                    type="url"
+                    placeholder="https://..."
+                    value={websiteUrl}
+                    onChange={(e) => setWebsiteUrl(e.target.value)}
+                    className="form-input"
+                  />
+                </div>
+                <div className="form-group" style={{ marginBottom: 0 }}>
+                  <label className="form-label">Strategy / Video URL</label>
+                  <input
+                    type="url"
+                    placeholder="https://youtube.com/..."
+                    value={youtubeUrl}
+                    onChange={(e) => setYoutubeUrl(e.target.value)}
+                    className="form-input"
+                  />
+                </div>
               </div>
             </>
           )}
@@ -965,7 +1043,16 @@ export default function AddTaskModal({
                 />
               </div>
 
-              <div className="form-row-3">
+              <div className="form-row-2">
+                <div className="form-group">
+                  <label className="form-label">Date (Optional — blank = Daily)</label>
+                  <input
+                    type="date"
+                    value={eventDate}
+                    onChange={(e) => setEventDate(e.target.value)}
+                    className="form-input"
+                  />
+                </div>
                 <div className="form-group">
                   <label className="form-label">Time Slot</label>
                   <input
@@ -975,6 +1062,9 @@ export default function AddTaskModal({
                     className="form-input"
                   />
                 </div>
+              </div>
+
+              <div className="form-row-2">
                 <div className="form-group">
                   <label className="form-label">Tag</label>
                   <input

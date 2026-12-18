@@ -1,6 +1,7 @@
 import React from 'react';
 import { ExternalLink, Calendar, Clock, FileText, Radio, ArrowRight, Plus, CheckCircle2 } from 'lucide-react';
 import { getDaysDiff, isRegistrationLive, formatDisplayDate } from '../utils/dateUtils';
+import { getSafeHttpUrl, getExamCategoryTone } from '../utils/urlUtils';
 
 export default function ActiveApplications({
   exams = [],
@@ -77,9 +78,8 @@ export default function ActiveApplications({
           const daysToExam = getDaysDiff(exam.examDate);
           const isLiveReg = !exam.registrationCompleted && isRegistrationLive(exam.registrationStart, exam.registrationEnd);
 
-          const catColorClass =
-            exam.category === 'PSU' ? 'coral' :
-            exam.category === 'Technical' ? 'tech' : 'non-tech';
+          const catColorClass = getExamCategoryTone(exam.category);
+          const safeWebsiteUrl = getSafeHttpUrl(exam.websiteUrl);
 
           return (
             <div key={exam.id} className="active-app-card">
@@ -159,9 +159,9 @@ export default function ActiveApplications({
                   <span>Details & Syllabus</span>
                 </button>
 
-                {exam.websiteUrl && (
+                {safeWebsiteUrl && (
                   <a
-                    href={exam.websiteUrl}
+                    href={safeWebsiteUrl}
                     target="_blank"
                     rel="noreferrer"
                     className="btn-action-outline"

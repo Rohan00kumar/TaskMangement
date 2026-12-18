@@ -1,4 +1,5 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
+import { getSafeHttpUrl } from '../../utils/urlUtils';
 import {
   Plus,
   ExternalLink,
@@ -46,6 +47,10 @@ export default function CoursesView({
 }) {
   const [selectedCategory, setSelectedCategory] = useState('All');
   const [localSearch, setLocalSearch] = useState('');
+
+  useEffect(() => {
+    if (searchQuery) setLocalSearch('');
+  }, [searchQuery]);
 
   const q = (localSearch || searchQuery || '').trim().toLowerCase();
   const filteredCourses = courses.filter((c) => {
@@ -186,6 +191,7 @@ export default function CoursesView({
       <div className="grid-cards">
         {filteredCourses.map((c) => {
           const isDone = c.status === 'completed';
+          const safeCertUrl = getSafeHttpUrl(c.certificateUrl);
 
           return (
             <div key={c.id} className="exam-card-pro">
@@ -199,9 +205,9 @@ export default function CoursesView({
                   )}
                 </div>
                 <div style={{ display: 'flex', gap: '6px', alignItems: 'center' }}>
-                  {c.certificateUrl && (
+                  {safeCertUrl && (
                     <a
-                      href={c.certificateUrl}
+                      href={safeCertUrl}
                       target="_blank"
                       rel="noreferrer"
                       className="icon-arrow-btn"
@@ -249,9 +255,9 @@ export default function CoursesView({
                   <span>{isDone ? 'Completed' : 'In Progress'}</span>
                 </button>
 
-                {c.certificateUrl && (
+                {safeCertUrl && (
                   <a
-                    href={c.certificateUrl}
+                    href={safeCertUrl}
                     target="_blank"
                     rel="noreferrer"
                     className="btn-action-outline"

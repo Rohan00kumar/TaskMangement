@@ -43,9 +43,11 @@ export default function Header({
     <header className="top-header">
       <div className="header-left">
         <button
+          type="button"
           className="mobile-menu-toggle"
           onClick={onOpenMobileMenu}
           title="Toggle Navigation Menu"
+          aria-label="Toggle Navigation Menu"
         >
           <Menu size={22} />
         </button>
@@ -60,6 +62,7 @@ export default function Header({
           <Search size={16} color="#808191" />
           <input
             type="text"
+            aria-label="Global workspace search"
             placeholder="Search exams, topics, courses, repos..."
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
@@ -100,10 +103,10 @@ export default function Header({
         <div className="month-nav-box">
           <span>{monthYearStr}</span>
           <div style={{ display: 'flex', gap: '4px' }}>
-            <button className="icon-arrow-btn" onClick={onPrevMonth} title="Previous Month">
+            <button type="button" className="icon-arrow-btn" onClick={onPrevMonth} title="Previous Month" aria-label="Previous Month">
               <ChevronLeft size={14} />
             </button>
-            <button className="icon-arrow-btn" onClick={onNextMonth} title="Next Month">
+            <button type="button" className="icon-arrow-btn" onClick={onNextMonth} title="Next Month" aria-label="Next Month">
               <ChevronRight size={14} />
             </button>
           </div>

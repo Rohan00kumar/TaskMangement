@@ -20,7 +20,8 @@ import {
   AlertTriangle,
   Pencil,
   Circle,
-  X
+  X,
+  Briefcase
 } from 'lucide-react';
 import ExamDetailView from './ExamDetailView';
 import {
@@ -29,6 +30,7 @@ import {
   getRegistrationState,
   formatDisplayDate
 } from '../../utils/dateUtils';
+import { getSafeHttpUrl, getExamCategoryTone } from '../../utils/urlUtils';
 
 export default function ExamsView({
   exams = [],
@@ -62,6 +64,10 @@ export default function ExamsView({
     const timer = setInterval(() => setNowMs(Date.now()), 1000);
     return () => clearInterval(timer);
   }, []);
+
+  useEffect(() => {
+    if (globalSearch) setSearchQuery('');
+  }, [globalSearch]);
 
   const selectedExamDetail = exams.find((e) => e.id === activeDetailId) || null;
 
@@ -116,6 +122,7 @@ export default function ExamsView({
   const psuCount = exams.filter((e) => e.category === 'PSU').length;
   const techCount = exams.filter((e) => e.category === 'Technical').length;
   const govtCount = exams.filter((e) => e.category === 'Non Technical').length;
+  const offcampusCount = exams.filter((e) => e.category === 'Offcampus').length;
 
   const appliedCount = exams.filter((e) => e.registrationCompleted).length;
   const liveClockStr = new Date(nowMs).toLocaleTimeString([], {
@@ -159,7 +166,8 @@ export default function ExamsView({
             { id: 'All', label: 'All Exams', count: exams.length },
             { id: 'Technical', label: 'Technical', icon: Cpu, count: techCount },
             { id: 'Non Technical', label: 'Non-Technical', icon: Compass, count: govtCount },
-            { id: 'PSU', label: 'PSU', icon: Building2, count: psuCount }
+            { id: 'PSU', label: 'PSU', icon: Building2, count: psuCount },
+            { id: 'Offcampus', label: 'Offcampus', icon: Briefcase, count: offcampusCount }
           ].map((cat) => {
             const Icon = cat.icon;
             const isSel = selectedCategory === cat.id;
@@ -269,12 +277,8 @@ export default function ExamsView({
             );
             const examCountdown = getLiveCountdown(exam.examDate, nowMs, false);
 
-            const catColorClass =
-              exam.category === 'PSU'
-                ? 'coral'
-                : exam.category === 'Technical'
-                ? 'tech'
-                : 'non-tech';
+            const catColorClass = getExamCategoryTone(exam.category);
+            const safeWebsiteUrl = getSafeHttpUrl(exam.websiteUrl);
 
             const pattern = exam.examPattern || {
               mode: 'Online CBT',
@@ -292,9 +296,9 @@ export default function ExamsView({
                   </div>
 
                   <div style={{ display: 'flex', gap: '6px', alignItems: 'center' }}>
-                    {exam.websiteUrl && (
+                    {safeWebsiteUrl && (
                       <a
-                        href={exam.websiteUrl}
+                        href={safeWebsiteUrl}
                         target="_blank"
                         rel="noreferrer"
                         className="icon-arrow-btn"
@@ -512,15 +516,7 @@ export default function ExamsView({
                 return (
                   <tr key={exam.id}>
                     <td>
-                      <span
-                        className={`badge-tag ${
-                          exam.category === 'PSU'
-                            ? 'coral'
-                            : exam.category === 'Technical'
-                            ? 'tech'
-                            : 'non-tech'
-                        }`}
-                      >
+                      <span className={`badge-tag ${getExamCategoryTone(exam.category)}`}>
                         {exam.category}
                       </span>
                     </td>
