@@ -176,18 +176,18 @@ export default function SubjectManagerModal({
   return (
     <div className="modal-overlay" onClick={onClose}>
       <div
-        className="modal-content-card modal-sheet-shell"
-        style={{ maxWidth: '720px' }}
+        className="modal-content-card modal-sheet-shell modal-detail-wide"
+        style={{ maxWidth: '820px' }}
         onClick={(e) => e.stopPropagation()}
       >
-        {/* Sticky Header */}
-        <div className="modal-sheet-header">
+        {/* Compact Sticky Header */}
+        <div className="modal-sheet-header" style={{ gap: '10px', paddingBottom: '12px' }}>
           <div className="modal-header">
-            <div style={{ minWidth: 0 }}>
+            <div style={{ minWidth: 0, flex: 1 }}>
               <span style={{ fontSize: '10.5px', fontWeight: '800', color: 'var(--primary)', letterSpacing: '0.6px', textTransform: 'uppercase' }}>
                 SYLLABUS & TOPIC MANAGER ({exam.category})
               </span>
-              <h3 className="modal-title" style={{ marginTop: '2px' }}>
+              <h3 className="modal-title" style={{ marginTop: '2px', wordBreak: 'break-word' }}>
                 {exam.title}
               </h3>
             </div>
@@ -196,6 +196,28 @@ export default function SubjectManagerModal({
             </button>
           </div>
 
+          <div className="modal-sub-tabs">
+            <button
+              type="button"
+              className={`modal-sub-tab-btn ${activeTab === 'topics' ? 'active' : ''}`}
+              onClick={() => setActiveTab('topics')}
+            >
+              <ListChecks size={14} />
+              <span>Topics ({subjects.length})</span>
+            </button>
+            <button
+              type="button"
+              className={`modal-sub-tab-btn ${activeTab === 'add' ? 'active' : ''}`}
+              onClick={() => setActiveTab('add')}
+            >
+              <Plus size={14} />
+              <span>Add & Presets</span>
+            </button>
+          </div>
+        </div>
+
+        {/* Full-Scale Single Scroll Sheet Body (Summary Scrolls Naturally with Topics) */}
+        <div className="modal-sheet-body">
           <div className="subject-minimal-summary">
             <div className="summary-chip">
               <span className="summary-chip-label">TOTAL WEIGHT</span>
@@ -231,30 +253,6 @@ export default function SubjectManagerModal({
               <span className="summary-chip-value">{subjects.length} Subjects</span>
             </div>
           </div>
-
-          {/* Clean 2-Tab Navigation for Full Mobile Visibility */}
-          <div className="modal-sub-tabs">
-            <button
-              type="button"
-              className={`modal-sub-tab-btn ${activeTab === 'topics' ? 'active' : ''}`}
-              onClick={() => setActiveTab('topics')}
-            >
-              <ListChecks size={14} />
-              <span>Topics ({subjects.length})</span>
-            </button>
-            <button
-              type="button"
-              className={`modal-sub-tab-btn ${activeTab === 'add' ? 'active' : ''}`}
-              onClick={() => setActiveTab('add')}
-            >
-              <Plus size={14} />
-              <span>Add & Presets</span>
-            </button>
-          </div>
-        </div>
-
-        {/* Unified Single-Scroll Sheet Body (Zero Cramped Nested Scrollbars) */}
-        <div className="modal-sheet-body">
           {feedbackMsg && (
             <div
               style={{

@@ -71,7 +71,6 @@ export default function ExamDetailModal({
     onUpdateExamSubjects(exam.id, updated);
   };
 
-  // All categories summary (unfiltered, for overview jump cards)
   const categorySummary = Object.entries(
     subjects.reduce((acc, sub) => {
       const cat = sub.category || (exam.category === 'Non Technical' ? 'GK & Static' : 'CS Subjects');
@@ -83,7 +82,6 @@ export default function ExamDetailModal({
     }, {})
   );
 
-  // Filtered syllabus topics for Syllabus Tab
   const tq = topicSearch.trim().toLowerCase();
   const filteredSubjects = subjects.filter((s) => {
     const matchStatus = topicFilter === 'all' ? true : (s.status || 'to_study') === topicFilter;
@@ -129,45 +127,14 @@ export default function ExamDetailModal({
   return (
     <div className="modal-overlay" onClick={onClose}>
       <div
-        className="modal-content-card modal-sheet-shell"
-        style={{ maxWidth: '820px' }}
+        className="modal-content-card modal-sheet-shell modal-detail-wide"
         onClick={(e) => e.stopPropagation()}
       >
-        {/* Sticky Header */}
-        <div className="modal-sheet-header">
+        {/* Ultra-Compact Sticky Header (Maximizes Reading Space on Mobile & Laptop) */}
+        <div className="modal-sheet-header" style={{ gap: '10px', paddingBottom: '12px' }}>
           <div className="modal-header">
-            <div style={{ minWidth: 0 }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '6px', flexWrap: 'wrap' }}>
-                <span
-                  style={{
-                    fontSize: '11px',
-                    fontWeight: '800',
-                    padding: '3px 10px',
-                    borderRadius: '20px',
-                    backgroundColor: catBg,
-                    color: catColor,
-                    textTransform: 'uppercase',
-                    letterSpacing: '0.5px'
-                  }}
-                >
-                  {exam.category}
-                </span>
-                <span style={{ fontSize: '11.5px', color: 'var(--text-muted)', fontWeight: '600' }}>
-                  {exam.organization || 'Competitive Examination'}
-                </span>
-                {onToggleRegistration && (
-                  <button
-                    type="button"
-                    onClick={() => onToggleRegistration(exam.id)}
-                    className={`reg-status-toggle ${exam.registrationCompleted ? 'completed' : regState.tone}`}
-                    title="Click to toggle Registration Completed"
-                  >
-                    {exam.registrationCompleted ? <CheckCircle2 size={12} /> : <Circle size={12} />}
-                    <span>{regState.label}</span>
-                  </button>
-                )}
-              </div>
-              <h2 style={{ fontSize: '20px', fontWeight: '800', color: 'var(--text-dark)', lineHeight: '1.3' }}>
+            <div style={{ minWidth: 0, flex: 1 }}>
+              <h2 style={{ fontSize: '18px', fontWeight: '800', color: 'var(--text-dark)', lineHeight: '1.25', wordBreak: 'break-word' }}>
                 {exam.title}
               </h2>
             </div>
@@ -196,164 +163,201 @@ export default function ExamDetailModal({
           </div>
         </div>
 
-        {/* Unified Single-Scroll Sheet Body */}
+        {/* Spacious Full-Scale Scroll Body (No Zoom-Out Required) */}
         <div className="modal-sheet-body">
+          {/* Exam Status & Organization Strip (Scrolls cleanly with content) */}
+          <div className="detail-meta-strip">
+            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+              <span
+                style={{
+                  fontSize: '11px',
+                  fontWeight: '800',
+                  padding: '3px 10px',
+                  borderRadius: '20px',
+                  backgroundColor: catBg,
+                  color: catColor,
+                  textTransform: 'uppercase',
+                  letterSpacing: '0.5px'
+                }}
+              >
+                {exam.category}
+              </span>
+              <span style={{ fontSize: '12px', color: 'var(--text-muted)', fontWeight: '600' }}>
+                {exam.organization || 'Competitive Examination'}
+              </span>
+            </div>
+
+            {onToggleRegistration && (
+              <button
+                type="button"
+                onClick={() => onToggleRegistration(exam.id)}
+                className={`reg-status-toggle ${exam.registrationCompleted ? 'completed' : regState.tone}`}
+                title="Click to toggle Registration Completed"
+              >
+                {exam.registrationCompleted ? <CheckCircle2 size={12} /> : <Circle size={12} />}
+                <span>{regState.label}</span>
+              </button>
+            )}
+          </div>
+
           {detailTab === 'overview' ? (
-            <>
-              {/* Real-Time Timeline Stepper */}
-              <div className="exam-blueprint-timeline">
-                <div className="timeline-step">
-                  <span className="step-label">REGISTRATION OPENS</span>
-                  <span className="step-value">
-                    {formatDisplayDate(exam.registrationStart || exam.regStart)}
-                  </span>
-                </div>
-                <div className="timeline-step-arrow">-&gt;</div>
-                <div className="timeline-step active">
-                  <span className="step-label">REGISTRATION CLOSES</span>
-                  <span
-                    className="step-value"
-                    style={{ color: exam.registrationCompleted ? 'var(--sage)' : 'var(--amber)', fontWeight: '800' }}
-                  >
-                    {exam.registrationCompleted
-                      ? `Completed (${formatDisplayDate(exam.registrationEnd || exam.regEnd)})`
-                      : formatDisplayDate(exam.registrationEnd || exam.regEnd)}
-                  </span>
-                </div>
-                <div className="timeline-step-arrow">-&gt;</div>
-                <div className="timeline-step target">
-                  <span className="step-label">EXAM COUNTDOWN</span>
-                  <span className="step-value" style={{ color: 'var(--primary)', fontWeight: '800' }}>
-                    {formatDisplayDate(exam.examDate)}
-                    {examCountdown && !examCountdown.isPast ? ` (${examCountdown.label})` : ''}
-                  </span>
-                </div>
-              </div>
-
-              {/* Pattern & Specifications */}
-              <div>
-                <h4 style={{ fontSize: '13px', fontWeight: '800', color: 'var(--text-dark)', marginBottom: '10px' }}>
-                  Exam Pattern & Evaluation
-                </h4>
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 145px), 1fr))', gap: '10px' }}>
-                  <div className="pattern-spec-box">
-                    <span className="spec-label">EXAM MODE</span>
-                    <span className="spec-value">{pattern.mode || 'Online CBT'}</span>
+            <div className="detail-overview-grid">
+              {/* Left Column: Timeline + Pattern */}
+              <div className="detail-overview-col">
+                <div className="exam-blueprint-timeline">
+                  <div className="timeline-step">
+                    <span className="step-label">REGISTRATION OPENS</span>
+                    <span className="step-value">
+                      {formatDisplayDate(exam.registrationStart || exam.regStart)}
+                    </span>
                   </div>
-                  <div className="pattern-spec-box">
-                    <span className="spec-label">DURATION</span>
-                    <span className="spec-value">{pattern.duration || '180 Mins'}</span>
+                  <div className="timeline-step-arrow">-&gt;</div>
+                  <div className="timeline-step active">
+                    <span className="step-label">REGISTRATION CLOSES</span>
+                    <span
+                      className="step-value"
+                      style={{ color: exam.registrationCompleted ? 'var(--sage)' : 'var(--amber)', fontWeight: '800' }}
+                    >
+                      {exam.registrationCompleted
+                        ? `Completed (${formatDisplayDate(exam.registrationEnd || exam.regEnd)})`
+                        : formatDisplayDate(exam.registrationEnd || exam.regEnd)}
+                    </span>
                   </div>
-                  <div className="pattern-spec-box">
-                    <span className="spec-label">TOTAL QUESTIONS</span>
-                    <span className="spec-value">{pattern.totalQuestions || '100 Qs'}</span>
-                  </div>
-                  <div className="pattern-spec-box">
-                    <span className="spec-label">NEGATIVE MARKING</span>
-                    <span className="spec-value" style={{ color: 'var(--amber)' }}>
-                      {pattern.negativeMarking || '-0.33 per wrong'}
+                  <div className="timeline-step-arrow">-&gt;</div>
+                  <div className="timeline-step target">
+                    <span className="step-label">EXAM COUNTDOWN</span>
+                    <span className="step-value" style={{ color: 'var(--primary)', fontWeight: '800' }}>
+                      {formatDisplayDate(exam.examDate)}
+                      {examCountdown && !examCountdown.isPast ? ` (${examCountdown.label})` : ''}
                     </span>
                   </div>
                 </div>
-              </div>
 
-              {/* Score Benchmark Metrics */}
-              <div className="minimal-cutoff-card">
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '8px' }}>
-                  <div>
-                    <span style={{ fontSize: '10px', fontWeight: '800', color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.5px' }}>
-                      SCORE BENCHMARKS
-                    </span>
-                    <h4 style={{ fontSize: '13px', fontWeight: '800', color: 'var(--text-dark)' }}>
-                      Cutoff vs Target Score
-                    </h4>
-                  </div>
-                  <span className="minimal-safety-pill">
-                    Buffer: +{targetBuffer > 0 ? targetBuffer : 0} Marks Margin
-                  </span>
-                </div>
-
-                <div className="minimal-score-stats">
-                  <div className="score-stat-item">
-                    <span className="score-stat-lbl">Cutoff</span>
-                    <span className="score-stat-val" style={{ color: 'var(--amber)' }}>
-                      {exam.cutoffMarks ?? '—'}{' '}
-                      <span style={{ fontSize: '11px', color: 'var(--text-muted)' }}>
-                        / {exam.totalMarks || 100}
+                <div className="syllabus-category-card">
+                  <h4 style={{ fontSize: '13px', fontWeight: '800', color: 'var(--text-dark)', marginBottom: '10px' }}>
+                    Exam Pattern & Evaluation
+                  </h4>
+                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: '10px' }}>
+                    <div className="pattern-spec-box">
+                      <span className="spec-label">EXAM MODE</span>
+                      <span className="spec-value">{pattern.mode || 'Online CBT'}</span>
+                    </div>
+                    <div className="pattern-spec-box">
+                      <span className="spec-label">DURATION</span>
+                      <span className="spec-value">{pattern.duration || '180 Mins'}</span>
+                    </div>
+                    <div className="pattern-spec-box">
+                      <span className="spec-label">TOTAL QUESTIONS</span>
+                      <span className="spec-value">{pattern.totalQuestions || '100 Qs'}</span>
+                    </div>
+                    <div className="pattern-spec-box">
+                      <span className="spec-label">NEGATIVE MARKING</span>
+                      <span className="spec-value" style={{ color: 'var(--amber)' }}>
+                        {pattern.negativeMarking || '-0.33 per wrong'}
                       </span>
-                    </span>
+                    </div>
                   </div>
-                  <div className="score-stat-divider" />
-                  <div className="score-stat-item">
-                    <span className="score-stat-lbl">Target Score</span>
-                    <span className="score-stat-val" style={{ color: 'var(--sage)' }}>
-                      {exam.targetMarks ?? '—'}{' '}
-                      <span style={{ fontSize: '11px', color: 'var(--text-muted)' }}>
-                        / {exam.totalMarks || 100}
+                </div>
+              </div>
+
+              {/* Right Column: Score Benchmarks + Category Breakdown */}
+              <div className="detail-overview-col">
+                <div className="minimal-cutoff-card">
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '8px' }}>
+                    <div>
+                      <span style={{ fontSize: '10px', fontWeight: '800', color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.5px' }}>
+                        SCORE BENCHMARKS
                       </span>
+                      <h4 style={{ fontSize: '13px', fontWeight: '800', color: 'var(--text-dark)' }}>
+                        Cutoff vs Target Score
+                      </h4>
+                    </div>
+                    <span className="minimal-safety-pill">
+                      Buffer: +{targetBuffer > 0 ? targetBuffer : 0} Marks
                     </span>
                   </div>
-                  <div className="score-stat-divider" />
-                  <div className="score-stat-item">
-                    <span className="score-stat-lbl">Syllabus Ready</span>
-                    <span className="score-stat-val" style={{ color: 'var(--primary)' }}>
-                      {completedCount}/{subjects.length} Topics ({completedWeight}%/{totalWeight}%)
-                    </span>
+
+                  <div className="minimal-score-stats">
+                    <div className="score-stat-item">
+                      <span className="score-stat-lbl">Cutoff</span>
+                      <span className="score-stat-val" style={{ color: 'var(--amber)' }}>
+                        {exam.cutoffMarks ?? '—'}{' '}
+                        <span style={{ fontSize: '11px', color: 'var(--text-muted)' }}>
+                          / {exam.totalMarks || 100}
+                        </span>
+                      </span>
+                    </div>
+                    <div className="score-stat-divider" />
+                    <div className="score-stat-item">
+                      <span className="score-stat-lbl">Target Score</span>
+                      <span className="score-stat-val" style={{ color: 'var(--sage)' }}>
+                        {exam.targetMarks ?? '—'}{' '}
+                        <span style={{ fontSize: '11px', color: 'var(--text-muted)' }}>
+                          / {exam.totalMarks || 100}
+                        </span>
+                      </span>
+                    </div>
+                    <div className="score-stat-divider" />
+                    <div className="score-stat-item">
+                      <span className="score-stat-lbl">Syllabus Ready</span>
+                      <span className="score-stat-val" style={{ color: 'var(--primary)' }}>
+                        {completedCount}/{subjects.length} ({completedWeight}%)
+                      </span>
+                    </div>
                   </div>
                 </div>
-              </div>
 
-              {/* Syllabus Category Snapshot */}
-              <div className="syllabus-category-card">
-                <div className="syllabus-category-header">
-                  <span className="syllabus-category-title">Syllabus Category Breakdown</span>
-                  <button
-                    type="button"
-                    className="btn-add-mini"
-                    onClick={() => setDetailTab('syllabus')}
-                  >
-                    <span>Open Full Tracker</span>
-                  </button>
-                </div>
-
-                {categorySummary.length > 0 ? (
-                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 180px), 1fr))', gap: '8px' }}>
-                    {categorySummary.map(([catName, info]) => (
-                      <button
-                        key={catName}
-                        type="button"
-                        onClick={() => {
-                          setTopicSearch(catName);
-                          setDetailTab('syllabus');
-                        }}
-                        style={{
-                          textAlign: 'left',
-                          padding: '10px 12px',
-                          borderRadius: '10px',
-                          border: '1px solid var(--border)',
-                          background: 'var(--bg-card)',
-                          cursor: 'pointer',
-                          display: 'flex',
-                          flexDirection: 'column',
-                          gap: '3px'
-                        }}
-                      >
-                        <span style={{ fontSize: '12px', fontWeight: '800', color: 'var(--text-dark)' }}>
-                          {catName}
-                        </span>
-                        <span style={{ fontSize: '11px', color: 'var(--text-muted)', fontWeight: '600' }}>
-                          {info.completed}/{info.total} Done | {info.weight}% Weight
-                        </span>
-                      </button>
-                    ))}
+                <div className="syllabus-category-card">
+                  <div className="syllabus-category-header">
+                    <span className="syllabus-category-title">Syllabus Breakdown</span>
+                    <button
+                      type="button"
+                      className="btn-add-mini"
+                      onClick={() => setDetailTab('syllabus')}
+                    >
+                      <span>View Topics</span>
+                    </button>
                   </div>
-                ) : (
-                  <p style={{ fontSize: '12px', color: 'var(--text-muted)' }}>
-                    No syllabus categories configured yet. Switch to Syllabus & Topics or Manage Topics to build it.
-                  </p>
-                )}
+
+                  {categorySummary.length > 0 ? (
+                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 160px), 1fr))', gap: '8px' }}>
+                      {categorySummary.map(([catName, info]) => (
+                        <button
+                          key={catName}
+                          type="button"
+                          onClick={() => {
+                            setTopicSearch(catName);
+                            setDetailTab('syllabus');
+                          }}
+                          style={{
+                            textAlign: 'left',
+                            padding: '10px 12px',
+                            borderRadius: '10px',
+                            border: '1px solid var(--border)',
+                            background: 'var(--bg-card)',
+                            cursor: 'pointer',
+                            display: 'flex',
+                            flexDirection: 'column',
+                            gap: '3px'
+                          }}
+                        >
+                          <span style={{ fontSize: '12px', fontWeight: '800', color: 'var(--text-dark)' }}>
+                            {catName}
+                          </span>
+                          <span style={{ fontSize: '11px', color: 'var(--text-muted)', fontWeight: '600' }}>
+                            {info.completed}/{info.total} Done | {info.weight}%
+                          </span>
+                        </button>
+                      ))}
+                    </div>
+                  ) : (
+                    <p style={{ fontSize: '12px', color: 'var(--text-muted)' }}>
+                      No syllabus categories yet. Open Syllabus & Topics or Manage Topics to build it.
+                    </p>
+                  )}
+                </div>
               </div>
-            </>
+            </div>
           ) : (
             /* SYLLABUS & STUDY TRACKER TAB */
             <div className="category-syllabus-section" style={{ marginTop: 0 }}>
@@ -362,8 +366,8 @@ export default function ExamDetailModal({
                   <h4 style={{ fontSize: '14px', fontWeight: '800', color: 'var(--text-dark)' }}>
                     Category-Wise Syllabus & Weightage
                   </h4>
-                  <span style={{ fontSize: '11.5px', color: 'var(--text-muted)' }}>
-                    {completedCount}/{subjects.length} Topics Done | {completedWeight}% of {totalWeight}% Weight Ready | Tap status to update
+                  <span style={{ fontSize: '12px', color: 'var(--text-muted)' }}>
+                    {completedCount}/{subjects.length} Done | {completedWeight}% of {totalWeight}% Ready | Tap status to update
                   </span>
                 </div>
 
@@ -383,10 +387,9 @@ export default function ExamDetailModal({
                 )}
               </div>
 
-              {/* Filter & Search inside Syllabus */}
               {subjects.length > 0 && (
                 <div style={{ display: 'flex', gap: '8px', alignItems: 'center', flexWrap: 'wrap' }}>
-                  <div className="minimal-search-box" style={{ flex: 1, minWidth: '170px' }}>
+                  <div className="minimal-search-box" style={{ flex: 1, minWidth: '160px' }}>
                     <Search size={13} color="var(--text-muted)" />
                     <input
                       type="text"
@@ -420,7 +423,7 @@ export default function ExamDetailModal({
                         type="button"
                         onClick={() => setTopicFilter(st.id)}
                         className={`syllabus-choice-chip ${topicFilter === st.id ? 'selected' : ''}`}
-                        style={{ padding: '4px 9px', fontSize: '10.5px' }}
+                        style={{ padding: '4px 9px', fontSize: '11px' }}
                       >
                         {st.label}
                       </button>
@@ -462,7 +465,7 @@ export default function ExamDetailModal({
 
                           return (
                             <div key={s.id} className="minimal-subject-tile" style={{ flexWrap: 'wrap' }}>
-                              <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flex: 1, minWidth: '180px' }}>
+                              <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flex: 1, minWidth: 0 }}>
                                 <button
                                   type="button"
                                   onClick={() => handleCycleTopicStatus(s.id)}
@@ -473,7 +476,7 @@ export default function ExamDetailModal({
                                   <StIcon size={11} />
                                   <span>{st.label}</span>
                                 </button>
-                                <span style={{ fontSize: '12.5px', fontWeight: '700', color: 'var(--text-dark)', wordBreak: 'break-word' }}>
+                                <span style={{ fontSize: '13px', fontWeight: '700', color: 'var(--text-dark)', wordBreak: 'break-word' }}>
                                   {s.name}
                                 </span>
                               </div>

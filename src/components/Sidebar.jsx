@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import {
   LayoutDashboard,
   GraduationCap,
@@ -6,7 +6,9 @@ import {
   Code2,
   Settings,
   Plus,
-  X
+  X,
+  PanelLeftClose,
+  PanelLeftOpen
 } from 'lucide-react';
 
 function PathFlowLogo({ size = 36 }) {
@@ -47,6 +49,26 @@ export default function Sidebar({
   isOpenMobile,
   onCloseMobile
 }) {
+  const [isCollapsed, setIsCollapsed] = useState(() => {
+    try {
+      return localStorage.getItem('pathflow_sidebar_collapsed') === '1';
+    } catch {
+      return false;
+    }
+  });
+
+  const handleToggleCollapse = () => {
+    setIsCollapsed((prev) => {
+      const next = !prev;
+      try {
+        localStorage.setItem('pathflow_sidebar_collapsed', next ? '1' : '0');
+      } catch {
+        // ignore storage restrictions
+      }
+      return next;
+    });
+  };
+
   const navItems = [
     { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard },
     { id: 'exams', label: 'Exams', icon: GraduationCap, badge: examsCount },
@@ -62,18 +84,28 @@ export default function Sidebar({
       {isOpenMobile && (
         <div className="sidebar-backdrop" onClick={onCloseMobile} />
       )}
-      <aside className={`sidebar ${isOpenMobile ? 'open' : ''}`}>
+      <aside className={`sidebar ${isCollapsed ? 'collapsed' : ''} ${isOpenMobile ? 'open' : ''}`}>
         {/* Brand */}
         <div className="sidebar-brand">
-          <div className="brand-logo-wrap" style={{ flexShrink: 0 }}>
+          <div className="brand-logo-wrap" style={{ flexShrink: 0 }} title={user?.brandName || 'PathFlow'}>
             <PathFlowLogo size={36} />
           </div>
-          <div style={{ display: 'flex', flexDirection: 'column' }}>
-            <span className="brand-name">{user?.brandName || 'PathFlow'}</span>
-            <span style={{ fontSize: '10px', color: 'var(--text-muted)', fontWeight: '700', letterSpacing: '0.3px', textTransform: 'uppercase' }}>
-              CAREER & EXAM OS
-            </span>
-          </div>
+          {!isCollapsed && (
+            <div style={{ display: 'flex', flexDirection: 'column', minWidth: 0 }}>
+              <span className="brand-name">{user?.brandName || 'PathFlow'}</span>
+              <span style={{ fontSize: '10px', color: 'var(--text-muted)', fontWeight: '700', letterSpacing: '0.3px', textTransform: 'uppercase' }}>
+                CAREER & EXAM OS
+              </span>
+            </div>
+          )}
+          <button
+            type="button"
+            className="sidebar-collapse-btn"
+            onClick={handleToggleCollapse}
+            title={isCollapsed ? 'Expand Sidebar' : 'Collapse Sidebar'}
+          >
+            {isCollapsed ? <PanelLeftOpen size={15} /> : <PanelLeftClose size={15} />}
+          </button>
           {isOpenMobile && (
             <button
               type="button"
@@ -81,13 +113,13 @@ export default function Sidebar({
               style={{ marginLeft: 'auto', background: 'none', border: 'none', cursor: 'pointer', padding: '4px' }}
               title="Close Menu"
             >
-              <X size={20} color="#808191" />
+              <X size={20} color="var(--text-muted)" />
             </button>
           )}
         </div>
 
         {/* Navigation Label */}
-        <div className="sidebar-section-label">WORKSPACE</div>
+        <div className="sidebar-section-label">{isCollapsed ? 'MENU' : 'WORKSPACE'}</div>
 
         {/* Primary Navigation */}
         <nav className="sidebar-nav">
@@ -99,14 +131,15 @@ export default function Sidebar({
                 key={item.id}
                 type="button"
                 className={`nav-item ${isActive ? 'active' : ''}`}
+                title={item.label}
                 onClick={() => {
                   setActiveTab(item.id);
                   if (onCloseMobile) onCloseMobile();
                 }}
               >
                 <Icon size={18} className="nav-icon" />
-                <span>{item.label}</span>
-                {item.badge !== undefined && item.badge > 0 && (
+                {!isCollapsed && <span>{item.label}</span>}
+                {!isCollapsed && item.badge !== undefined && item.badge > 0 && (
                   <span className={`nav-badge ${item.id === 'exams' ? 'accent' : ''}`}>
                     {item.badge}
                   </span>
@@ -121,13 +154,16 @@ export default function Sidebar({
           <button
             type="button"
             className="btn-add-task-card"
-            onClick={onOpenAddTask}
+            onClick={() => {
+              onOpenAddTask();
+              if (onCloseMobile) onCloseMobile();
+            }}
             title="Add Exam, Course or Milestone"
           >
             <div className="plus-circle">
               <Plus size={16} strokeWidth={2.5} />
             </div>
-            <span>Add Item</span>
+            {!isCollapsed && <span>Add Item</span>}
           </button>
 
           <div
@@ -136,7 +172,7 @@ export default function Sidebar({
               setActiveTab('settings');
               if (onCloseMobile) onCloseMobile();
             }}
-            title="Workspace Settings & Backups"
+            title={`${displayName} — Workspace Settings`}
           >
             <div className="user-card-content">
               {githubProfile?.avatar_url ? (
@@ -170,12 +206,14 @@ export default function Sidebar({
                   {displayName.slice(0, 1).toUpperCase()}
                 </div>
               )}
-              <div className="user-details">
-                <span className="user-name">{displayName}</span>
-                <span className="user-role">{displaySub}</span>
-              </div>
+              {!isCollapsed && (
+                <div className="user-details">
+                  <span className="user-name">{displayName}</span>
+                  <span className="user-role">{displaySub}</span>
+                </div>
+              )}
             </div>
-            <Settings size={15} color="#808191" />
+            {!isCollapsed && <Settings size={15} color="var(--text-muted)" />}
           </div>
         </div>
       </aside>
