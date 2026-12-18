@@ -28,7 +28,8 @@ import {
   GraduationCap,
   Plus,
   Sparkles,
-  Trash2
+  Trash2,
+  X
 } from 'lucide-react';
 import {
   fetchGithubProfile,
@@ -161,7 +162,8 @@ export default function GithubView({
   onDisconnectGithub,
   onBookmarkRepo,
   onAddCourse,
-  globalSearch = ''
+  globalSearch = '',
+  onClearGlobalSearch
 }) {
   const [usernameInput, setUsernameInput] = useState(githubConfig?.username || 'Rohan00kumar');
   const [tokenInput, setTokenInput] = useState(githubConfig?.token || '');
@@ -667,11 +669,29 @@ export default function GithubView({
                 <input
                   type="text"
                   placeholder="Search repositories by name, stack or topic..."
-                  value={repoSearch}
-                  onChange={(e) => setRepoSearch(e.target.value)}
+                  value={repoSearch || globalSearch}
+                  onChange={(e) => {
+                    setRepoSearch(e.target.value);
+                    if (e.target.value === '' && globalSearch && onClearGlobalSearch) {
+                      onClearGlobalSearch();
+                    }
+                  }}
                   className="minimal-search-input"
                   style={{ width: '100%' }}
                 />
+                {(repoSearch || globalSearch) && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setRepoSearch('');
+                      if (onClearGlobalSearch) onClearGlobalSearch();
+                    }}
+                    className="minimal-search-clear"
+                    title="Clear search"
+                  >
+                    <X size={12} />
+                  </button>
+                )}
               </div>
 
               <select
@@ -1152,6 +1172,16 @@ export default function GithubView({
                       className="minimal-search-input"
                       style={{ width: '100%', fontSize: '11.5px' }}
                     />
+                    {fileSearch && (
+                      <button
+                        type="button"
+                        onClick={() => setFileSearch('')}
+                        className="minimal-search-clear"
+                        title="Clear file filter"
+                      >
+                        <X size={11} />
+                      </button>
+                    )}
                   </div>
 
                   <div className="gh-tree-scroll">

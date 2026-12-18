@@ -19,7 +19,8 @@ import {
   HelpCircle,
   AlertTriangle,
   Pencil,
-  Circle
+  Circle,
+  X
 } from 'lucide-react';
 import ExamDetailModal from '../modals/ExamDetailModal';
 import {
@@ -32,6 +33,7 @@ import {
 export default function ExamsView({
   exams = [],
   globalSearch = '',
+  onClearGlobalSearch,
   onOpenAddExam,
   onEditExam,
   onOpenManageSubjects,
@@ -58,11 +60,18 @@ export default function ExamsView({
 
   const filteredExams = exams.filter((exam) => {
     const matchesCat = selectedCategory === 'All' ? true : exam.category === selectedCategory;
+    const topicHit = (exam.subjects || []).some(
+      (s) =>
+        (s.name || '').toLowerCase().includes(effectiveQuery) ||
+        (s.category || '').toLowerCase().includes(effectiveQuery)
+    );
     const matchesSearch =
       effectiveQuery === '' ||
       (exam.title || '').toLowerCase().includes(effectiveQuery) ||
       (exam.organization || '').toLowerCase().includes(effectiveQuery) ||
-      (exam.category || '').toLowerCase().includes(effectiveQuery);
+      (exam.category || '').toLowerCase().includes(effectiveQuery) ||
+      (exam.examType || '').toLowerCase().includes(effectiveQuery) ||
+      topicHit;
 
     if (upcomingOnly && exam.examDate) {
       const days = getDaysDiff(exam.examDate);
@@ -177,18 +186,27 @@ export default function ExamsView({
             <Search size={14} color="var(--text-muted)" />
             <input
               type="text"
-              placeholder="Search exam..."
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder="Search exam or topic..."
+              value={searchQuery || globalSearch}
+              onChange={(e) => {
+                setSearchQuery(e.target.value);
+                if (e.target.value === '' && globalSearch && onClearGlobalSearch) {
+                  onClearGlobalSearch();
+                }
+              }}
               className="minimal-search-input"
             />
-            {searchQuery && (
+            {(searchQuery || globalSearch) && (
               <button
                 type="button"
-                onClick={() => setSearchQuery('')}
+                onClick={() => {
+                  setSearchQuery('');
+                  if (onClearGlobalSearch) onClearGlobalSearch();
+                }}
                 className="minimal-search-clear"
+                title="Clear search"
               >
-                ×
+                <X size={12} />
               </button>
             )}
           </div>
@@ -280,13 +298,19 @@ export default function ExamsView({
                       onClick={() => onDeleteExam && onDeleteExam(exam.id)}
                       title="Delete Exam"
                     >
-                      <Trash2 size={13} color="#FF754C" />
+                      <Trash2 size={13} color="var(--danger)" />
                     </button>
                   </div>
                 </div>
 
                 <div>
-                  <h3 className="exam-title-pro">{exam.title}</h3>
+                  <h3
+                    className="exam-title-pro"
+                    style={{ cursor: 'pointer' }}
+                    onClick={() => setSelectedExamDetailId(exam.id)}
+                  >
+                    {exam.title}
+                  </h3>
                   <div className="reg-status-bar">
                     <button
                       type="button"
@@ -370,6 +394,25 @@ export default function ExamsView({
                     +{targetBuffer > 0 ? targetBuffer : 0}M Buffer
                   </span>
                 </div>
+
+                {/* Inline Syllabus Category Preview */}
+                {subjects.length > 0 && (
+                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: '5px' }}>
+                    {Object.entries(
+                      subjects.reduce((acc, s) => {
+                        const cat = s.category || 'General';
+                        acc[cat] = (acc[cat] || 0) + (Number(s.weightage) || 0);
+                        return acc;
+                      }, {})
+                    )
+                      .slice(0, 3)
+                      .map(([catName, catW]) => (
+                        <span key={catName} className="minimal-topic-chip" style={{ fontSize: '10px' }}>
+                          {catName} {catW}%
+                        </span>
+                      ))}
+                  </div>
+                )}
 
                 {/* Actions */}
                 <div className="exam-card-pro-actions">
@@ -474,7 +517,7 @@ export default function ExamsView({
                       <span style={{ fontSize: '11.5px', fontWeight: '600', color: 'var(--text-dark)' }}>
                         {exam.registrationStart ? formatDisplayDate(exam.registrationStart) : 'TBA'}
                       </span>
-                      <div style={{ fontSize: '10.5px', color: '#FF754C', fontWeight: '700' }}>
+                      <div style={{ fontSize: '10.5px', color: 'var(--amber)', fontWeight: '700' }}>
                         End: {exam.registrationEnd ? formatDisplayDate(exam.registrationEnd) : 'TBA'}
                       </div>
                     </td>
@@ -501,8 +544,8 @@ export default function ExamsView({
                     </td>
                     <td>
                       <span style={{ fontSize: '11px', fontWeight: '700' }}>
-                        <span style={{ color: '#FF754C' }}>{exam.cutoffMarks ?? '—'}</span> /{' '}
-                        <span style={{ color: '#20C978' }}>{exam.targetMarks ?? '—'}</span>
+                        <span style={{ color: 'var(--amber)' }}>{exam.cutoffMarks ?? '—'}</span> /{' '}
+                        <span style={{ color: 'var(--sage)' }}>{exam.targetMarks ?? '—'}</span>
                       </span>
                     </td>
                     <td>
@@ -554,6 +597,10 @@ export default function ExamsView({
         onClose={() => setSelectedExamDetailId(null)}
         exam={selectedExamDetail}
         onOpenManageSubjects={onOpenManageSubjects}
+        onEditExam={(exam) => {
+          setSelectedExamDetailId(null);
+          if (onEditExam) onEditExam(exam);
+        }}
         onUpdateExamSubjects={onUpdateExamSubjects}
         onToggleRegistration={onToggleRegistration}
       />

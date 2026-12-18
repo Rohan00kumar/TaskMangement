@@ -1,5 +1,5 @@
 import React from 'react';
-import { Search, Calendar, ChevronLeft, ChevronRight, Menu, Sun, Moon } from 'lucide-react';
+import { Search, Calendar, ChevronLeft, ChevronRight, Menu, Sun, Moon, X } from 'lucide-react';
 
 export default function Header({
   activeTabTitle = 'Dashboard',
@@ -60,10 +60,20 @@ export default function Header({
           <Search size={16} color="#808191" />
           <input
             type="text"
-            placeholder="Search exams, courses, repositories..."
+            placeholder="Search exams, topics, courses, repos..."
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
           />
+          {searchTerm && (
+            <button
+              type="button"
+              className="minimal-search-clear"
+              onClick={() => setSearchTerm('')}
+              title="Clear search"
+            >
+              <X size={12} />
+            </button>
+          )}
         </div>
       </div>
 

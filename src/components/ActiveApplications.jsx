@@ -11,18 +11,27 @@ export default function ActiveApplications({
 }) {
   const q = (searchQuery || '').trim().toLowerCase();
 
-  // Show exams whose registration window is LIVE right now OR upcoming exams within the next 60 days
+  // Show live/upcoming exams normally; when user searches, search across ALL exams & syllabus topics
   const actionableExams = exams.filter((exam) => {
     const isLiveReg = !exam.registrationCompleted && isRegistrationLive(exam.registrationStart, exam.registrationEnd);
     const daysToExam = getDaysDiff(exam.examDate);
     const isUpcomingSoon = daysToExam !== null && daysToExam >= 0 && daysToExam <= 60;
 
-    if (!isLiveReg && !isUpcomingSoon) return false;
-    if (!q) return true;
+    if (!q) {
+      return isLiveReg || isUpcomingSoon;
+    }
+
+    const topicHit = (exam.subjects || []).some(
+      (s) =>
+        (s.name || '').toLowerCase().includes(q) ||
+        (s.category || '').toLowerCase().includes(q)
+    );
+
     return (
       (exam.title || '').toLowerCase().includes(q) ||
       (exam.organization || '').toLowerCase().includes(q) ||
-      (exam.category || '').toLowerCase().includes(q)
+      (exam.category || '').toLowerCase().includes(q) ||
+      topicHit
     );
   });
 
@@ -52,9 +61,13 @@ export default function ActiveApplications({
       </div>
 
       <div style={{ marginTop: '10px', marginBottom: '14px' }}>
-        <h3 className="section-title">Open Applications & Upcoming Exams</h3>
+        <h3 className="section-title">
+          {q ? `Matching Exams for "${searchQuery.trim()}"` : 'Open Applications & Upcoming Exams'}
+        </h3>
         <span className="section-subtitle">
-          Forms currently open for registration and target exams scheduled in the next 60 days
+          {q
+            ? 'Showing all matching target exams and syllabus topics'
+            : 'Forms currently open for registration and target exams scheduled in the next 60 days'}
         </span>
       </div>
 

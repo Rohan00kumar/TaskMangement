@@ -3,12 +3,21 @@ import { CheckCircle2, Circle, Plus, Clock, Trash2 } from 'lucide-react';
 
 export default function UpcomingTimeline({
   events = [],
+  searchQuery = '',
   currentDate = new Date(),
   selectedDay,
   onToggleEvent,
   onDeleteEvent,
   onAddMilestone
 }) {
+  const q = (searchQuery || '').trim().toLowerCase();
+  const visibleEvents = q
+    ? events.filter(
+        (ev) =>
+          (ev.title || '').toLowerCase().includes(q) ||
+          (ev.tag || '').toLowerCase().includes(q)
+      )
+    : events;
   const displayDate = new Date(
     currentDate.getFullYear(),
     currentDate.getMonth(),
@@ -43,7 +52,7 @@ export default function UpcomingTimeline({
       </div>
 
       <div className="timeline-clean-list">
-        {events.map((ev) => {
+        {visibleEvents.map((ev) => {
           const accentColor =
             ev.accent === 'coral' ? 'var(--amber)' :
             ev.accent === 'cyan' ? 'var(--sky)' :
@@ -105,9 +114,9 @@ export default function UpcomingTimeline({
           );
         })}
 
-        {events.length === 0 && (
+        {visibleEvents.length === 0 && (
           <div className="timeline-empty-state">
-            No milestones added yet. Click Add to schedule a study session.
+            {q ? 'No milestones match your search.' : 'No milestones added yet. Click Add to schedule a study session.'}
           </div>
         )}
       </div>

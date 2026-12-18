@@ -419,6 +419,7 @@ export default function App() {
           <ExamsView
             exams={data.exams}
             globalSearch={searchTerm}
+            onClearGlobalSearch={() => setSearchTerm('')}
             onOpenAddExam={() => handleOpenAddModal('exam')}
             onEditExam={handleOpenEditExam}
             onOpenManageSubjects={(exam) => setSubjectManagerExamId(exam.id)}
@@ -432,6 +433,7 @@ export default function App() {
           <CoursesView
             courses={data.courses}
             searchQuery={searchTerm}
+            onClearGlobalSearch={() => setSearchTerm('')}
             onOpenAddCourse={() => handleOpenAddModal('course')}
             onToggleCourseStatus={handleToggleCourseStatus}
             onDeleteCourse={handleDeleteCourse}
@@ -446,6 +448,7 @@ export default function App() {
             onBookmarkRepo={handleBookmarkGithubRepo}
             onAddCourse={handleAddCourse}
             globalSearch={searchTerm}
+            onClearGlobalSearch={() => setSearchTerm('')}
           />
         )}
 
@@ -490,6 +493,10 @@ export default function App() {
         onClose={() => setDetailExamId(null)}
         exam={detailExam}
         onOpenManageSubjects={(exam) => setSubjectManagerExamId(exam.id)}
+        onEditExam={(exam) => {
+          setDetailExamId(null);
+          handleOpenEditExam(exam);
+        }}
         onUpdateExamSubjects={handleUpdateExamSubjects}
         onToggleRegistration={handleToggleRegistrationStatus}
       />

@@ -70,6 +70,7 @@ export default function DashboardView({
         />
         <UpcomingTimeline
           events={upcomingTimeline}
+          searchQuery={searchQuery}
           currentDate={calendarDate}
           selectedDay={selectedDay}
           onToggleEvent={onToggleTimelineEvent}

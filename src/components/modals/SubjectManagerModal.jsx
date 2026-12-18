@@ -10,7 +10,8 @@ import {
   RotateCw,
   Circle,
   Check,
-  ListChecks
+  ListChecks,
+  Search
 } from 'lucide-react';
 import {
   OPEN_SYLLABUS_PRESETS,
@@ -33,6 +34,7 @@ export default function SubjectManagerModal({
   const [subStatus, setSubStatus] = useState('to_study');
   const [selectedPresetId, setSelectedPresetId] = useState('');
   const [statusFilter, setStatusFilter] = useState('all');
+  const [topicSearch, setTopicSearch] = useState('');
   const [feedbackMsg, setFeedbackMsg] = useState('');
 
   useEffect(() => {
@@ -42,6 +44,7 @@ export default function SubjectManagerModal({
       setSubCategory(exam.category === 'Non Technical' ? 'GK & Static' : 'CS Subjects');
       setSelectedPresetId('');
       setStatusFilter('all');
+      setTopicSearch('');
       setActiveTab(list.length === 0 ? 'add' : 'topics');
       setFeedbackMsg('');
     }
@@ -160,9 +163,15 @@ export default function SubjectManagerModal({
     commitUpdate(balanced);
   };
 
-  const visibleSubjects = subjects.filter((s) =>
-    statusFilter === 'all' ? true : (s.status || 'to_study') === statusFilter
-  );
+  const tq = topicSearch.trim().toLowerCase();
+  const visibleSubjects = subjects.filter((s) => {
+    const matchStatus = statusFilter === 'all' ? true : (s.status || 'to_study') === statusFilter;
+    const matchSearch =
+      !tq ||
+      (s.name || '').toLowerCase().includes(tq) ||
+      (s.category || '').toLowerCase().includes(tq);
+    return matchStatus && matchSearch;
+  });
 
   return (
     <div className="modal-overlay" onClick={onClose}>
@@ -272,7 +281,30 @@ export default function SubjectManagerModal({
                   Showing {visibleSubjects.length} of {subjects.length} Topics
                 </span>
 
-                <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
+                <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap', alignItems: 'center' }}>
+                  {subjects.length > 4 && (
+                    <div className="minimal-search-box" style={{ padding: '4px 10px' }}>
+                      <Search size={12} color="var(--text-muted)" />
+                      <input
+                        type="text"
+                        placeholder="Find topic..."
+                        value={topicSearch}
+                        onChange={(e) => setTopicSearch(e.target.value)}
+                        className="minimal-search-input"
+                        style={{ width: '100px' }}
+                      />
+                      {topicSearch && (
+                        <button
+                          type="button"
+                          onClick={() => setTopicSearch('')}
+                          className="minimal-search-clear"
+                        >
+                          <X size={11} />
+                        </button>
+                      )}
+                    </div>
+                  )}
+
                   {[
                     { id: 'all', label: 'All' },
                     { id: 'to_study', label: 'To Study' },
@@ -329,8 +361,17 @@ export default function SubjectManagerModal({
                         </div>
                       </div>
 
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexShrink: 0 }}>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexShrink: 0 }}>
                         <div style={{ display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
+                          <button
+                            type="button"
+                            className="icon-arrow-btn"
+                            style={{ width: '26px', height: '26px', fontSize: '13px', fontWeight: '700' }}
+                            onClick={() => handleUpdateWeight(s.id, Math.max(1, (Number(s.weightage) || 0) - 5))}
+                            title="Decrease weight by 5%"
+                          >
+                            -
+                          </button>
                           <input
                             type="number"
                             min="1"
@@ -338,9 +379,18 @@ export default function SubjectManagerModal({
                             value={s.weightage}
                             onChange={(e) => handleUpdateWeight(s.id, e.target.value)}
                             className="form-input"
-                            style={{ width: '58px', padding: '6px', fontSize: '12px', textAlign: 'center' }}
+                            style={{ width: '54px', padding: '5px', fontSize: '12px', textAlign: 'center' }}
                             title="Edit weightage %"
                           />
+                          <button
+                            type="button"
+                            className="icon-arrow-btn"
+                            style={{ width: '26px', height: '26px', fontSize: '13px', fontWeight: '700' }}
+                            onClick={() => handleUpdateWeight(s.id, Math.min(100, (Number(s.weightage) || 0) + 5))}
+                            title="Increase weight by 5%"
+                          >
+                            +
+                          </button>
                           <span style={{ fontSize: '11.5px', fontWeight: '700', color: 'var(--text-muted)' }}>%</span>
                         </div>
 

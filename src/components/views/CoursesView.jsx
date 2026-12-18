@@ -12,7 +12,9 @@ import {
   Bot,
   Database,
   FileText,
-  Compass
+  Compass,
+  Search,
+  X
 } from 'lucide-react';
 
 const RESOURCE_CATEGORIES = [
@@ -37,19 +39,22 @@ const AI_ROADMAP_LEVELS = [
 export default function CoursesView({
   courses = [],
   searchQuery = '',
+  onClearGlobalSearch,
   onOpenAddCourse,
   onToggleCourseStatus,
   onDeleteCourse
 }) {
   const [selectedCategory, setSelectedCategory] = useState('All');
+  const [localSearch, setLocalSearch] = useState('');
 
-  const q = (searchQuery || '').trim().toLowerCase();
+  const q = (localSearch || searchQuery || '').trim().toLowerCase();
   const filteredCourses = courses.filter((c) => {
     const matchesCat = selectedCategory === 'All' || c.category === selectedCategory;
     const matchesQ =
       !q ||
       (c.title || '').toLowerCase().includes(q) ||
       (c.platform || '').toLowerCase().includes(q) ||
+      (c.instructor || '').toLowerCase().includes(q) ||
       (c.resourceType || '').toLowerCase().includes(q) ||
       (c.keyLearnings || '').toLowerCase().includes(q) ||
       (c.category || '').toLowerCase().includes(q);
@@ -122,28 +127,59 @@ export default function CoursesView({
         </div>
       </div>
 
-      {/* Category Filter Pills */}
-      <div className="category-pills-row">
-        {RESOURCE_CATEGORIES.map((cat) => {
-          const Icon = cat.icon;
-          const count =
-            cat.id === 'All'
-              ? courses.length
-              : courses.filter((c) => c.category === cat.id).length;
+      {/* Category Filter Pills & Inline Search */}
+      <div className="category-control-bar">
+        <div className="category-pills-row">
+          {RESOURCE_CATEGORIES.map((cat) => {
+            const Icon = cat.icon;
+            const count =
+              cat.id === 'All'
+                ? courses.length
+                : courses.filter((c) => c.category === cat.id).length;
 
-          return (
+            return (
+              <button
+                key={cat.id}
+                type="button"
+                className={`cat-nav-pill ${selectedCategory === cat.id ? 'active' : ''}`}
+                onClick={() => setSelectedCategory(cat.id)}
+              >
+                <Icon size={13} />
+                <span>{cat.label}</span>
+                <span className="cat-count-badge">{count}</span>
+              </button>
+            );
+          })}
+        </div>
+
+        <div className="minimal-search-box">
+          <Search size={14} color="var(--text-muted)" />
+          <input
+            type="text"
+            placeholder="Search courses or notes..."
+            value={localSearch || searchQuery}
+            onChange={(e) => {
+              setLocalSearch(e.target.value);
+              if (e.target.value === '' && searchQuery && onClearGlobalSearch) {
+                onClearGlobalSearch();
+              }
+            }}
+            className="minimal-search-input"
+          />
+          {(localSearch || searchQuery) && (
             <button
-              key={cat.id}
               type="button"
-              className={`cat-nav-pill ${selectedCategory === cat.id ? 'active' : ''}`}
-              onClick={() => setSelectedCategory(cat.id)}
+              onClick={() => {
+                setLocalSearch('');
+                if (onClearGlobalSearch) onClearGlobalSearch();
+              }}
+              className="minimal-search-clear"
+              title="Clear search"
             >
-              <Icon size={13} />
-              <span>{cat.label}</span>
-              <span className="cat-count-badge">{count}</span>
+              <X size={12} />
             </button>
-          );
-        })}
+          )}
+        </div>
       </div>
 
       {/* Resource & Study Notes Cards Grid */}
