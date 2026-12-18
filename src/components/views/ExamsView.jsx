@@ -22,7 +22,7 @@ import {
   Circle,
   X
 } from 'lucide-react';
-import ExamDetailModal from '../modals/ExamDetailModal';
+import ExamDetailView from './ExamDetailView';
 import {
   getDaysDiff,
   getLiveCountdown,
@@ -34,6 +34,8 @@ export default function ExamsView({
   exams = [],
   globalSearch = '',
   onClearGlobalSearch,
+  selectedDetailExamId = null,
+  onSelectDetailExam,
   onOpenAddExam,
   onEditExam,
   onOpenManageSubjects,
@@ -44,9 +46,15 @@ export default function ExamsView({
   const [selectedCategory, setSelectedCategory] = useState('All');
   const [regStatusFilter, setRegStatusFilter] = useState('all'); // 'all' | 'open' | 'applied' | 'pending'
   const [searchQuery, setSearchQuery] = useState('');
-  const [upcomingOnly, setUpcomingOnly] = useState(false); // Show all target exams by default (including UGC NET, AAI ATC, SEBI/IBPS/IB)
+  const [upcomingOnly, setUpcomingOnly] = useState(false);
   const [viewMode, setViewMode] = useState('grid');
-  const [selectedExamDetailId, setSelectedExamDetailId] = useState(null);
+  const [localDetailId, setLocalDetailId] = useState(null);
+
+  const activeDetailId = selectedDetailExamId !== undefined && onSelectDetailExam ? selectedDetailExamId : localDetailId;
+  const setSelectedExamDetailId = (id) => {
+    if (onSelectDetailExam) onSelectDetailExam(id);
+    else setLocalDetailId(id);
+  };
 
   // Real-time ticking clock for accurate countdowns
   const [nowMs, setNowMs] = useState(() => Date.now());
@@ -55,7 +63,20 @@ export default function ExamsView({
     return () => clearInterval(timer);
   }, []);
 
-  const selectedExamDetail = exams.find((e) => e.id === selectedExamDetailId) || null;
+  const selectedExamDetail = exams.find((e) => e.id === activeDetailId) || null;
+
+  if (selectedExamDetail) {
+    return (
+      <ExamDetailView
+        exam={selectedExamDetail}
+        onBack={() => setSelectedExamDetailId(null)}
+        onOpenManageSubjects={onOpenManageSubjects}
+        onEditExam={onEditExam}
+        onUpdateExamSubjects={onUpdateExamSubjects}
+        onToggleRegistration={onToggleRegistration}
+      />
+    );
+  }
   const effectiveQuery = (searchQuery || globalSearch || '').trim().toLowerCase();
 
   const filteredExams = exams.filter((exam) => {
@@ -590,20 +611,6 @@ export default function ExamsView({
           </table>
         </div>
       )}
-
-      {/* Full Examination Details & Category Syllabus Modal */}
-      <ExamDetailModal
-        isOpen={Boolean(selectedExamDetail)}
-        onClose={() => setSelectedExamDetailId(null)}
-        exam={selectedExamDetail}
-        onOpenManageSubjects={onOpenManageSubjects}
-        onEditExam={(exam) => {
-          setSelectedExamDetailId(null);
-          if (onEditExam) onEditExam(exam);
-        }}
-        onUpdateExamSubjects={onUpdateExamSubjects}
-        onToggleRegistration={onToggleRegistration}
-      />
     </div>
   );
 }

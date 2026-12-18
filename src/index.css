@@ -159,19 +159,20 @@ body {
 
 /* Left Sidebar */
 .sidebar {
-  width: clamp(216px, 18vw, 250px);
+  width: 236px;
   background: var(--bg-card);
   border-right: 1px solid var(--border);
   display: flex;
   flex-direction: column;
-  padding: 22px 16px;
+  padding: 18px 14px;
   position: sticky;
   top: 0;
-  height: 100vh;
+  height: 100dvh;
   z-index: 50;
   flex-shrink: 0;
   overflow-y: auto;
   overflow-x: hidden;
+  scrollbar-width: none;
   transition:
     width 0.28s var(--ease-smooth),
     padding 0.28s var(--ease-smooth),
@@ -180,9 +181,13 @@ body {
     border-color 0.25s ease;
 }
 
+.sidebar::-webkit-scrollbar {
+  display: none;
+}
+
 .sidebar.collapsed {
-  width: 78px;
-  padding: 22px 12px;
+  width: 72px;
+  padding: 18px 10px;
 }
 
 .sidebar-collapse-btn {
@@ -244,8 +249,8 @@ body {
 .sidebar-brand {
   display: flex;
   align-items: center;
-  gap: 12px;
-  margin-bottom: 28px;
+  gap: 10px;
+  margin-bottom: 18px;
 }
 
 .brand-avatar {
@@ -270,29 +275,29 @@ body {
 }
 
 .sidebar-section-label {
-  font-size: 10.5px;
+  font-size: 10px;
   font-weight: 700;
   color: var(--text-muted);
   letter-spacing: 0.6px;
-  margin-bottom: 12px;
+  margin-bottom: 8px;
   padding-left: 6px;
 }
 
 .sidebar-nav {
   display: flex;
   flex-direction: column;
-  gap: 6px;
-  margin-bottom: 24px;
+  gap: 4px;
+  margin-bottom: 14px;
 }
 
 .nav-item {
   display: flex;
   align-items: center;
-  gap: 12px;
-  padding: 11px 14px;
+  gap: 11px;
+  padding: 9px 12px;
   border-radius: var(--radius-md);
   color: var(--text-muted);
-  font-size: 13.5px;
+  font-size: 13px;
   font-weight: 600;
   border: none;
   background: transparent;
@@ -344,7 +349,7 @@ body {
   margin-top: auto;
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: 10px;
 }
 
 .btn-add-task-card {
@@ -355,8 +360,8 @@ body {
   background: var(--primary-grad);
   color: #fff;
   border: none;
-  border-radius: var(--radius-lg);
-  padding: 16px 12px;
+  border-radius: var(--radius-md);
+  padding: 12px 10px;
   cursor: pointer;
   box-shadow: 0 8px 20px rgba(59, 91, 219, 0.22);
   transition: transform 0.28s var(--ease-smooth), box-shadow 0.28s var(--ease-smooth);
@@ -3671,8 +3676,107 @@ body {
   line-height: 1.65;
   color: var(--text-dark);
   white-space: pre-wrap;
-  max-height: 260px;
+  max-height: 440px;
   overflow-y: auto;
+}
+
+/* =========================================================================
+   FULL-PAGE EXAM DETAILS & SYLLABUS BENTO VIEW (NO MODAL SCROLL TRAP)
+   ========================================================================= */
+.exam-detail-page {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  animation: pageEnter 0.3s var(--ease-smooth) both;
+}
+
+.exam-detail-topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 14px 18px;
+}
+
+.exam-detail-top-left {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  min-width: 0;
+  flex: 1;
+}
+
+.exam-detail-heading {
+  font-size: 18px;
+  font-weight: 800;
+  color: var(--text-dark);
+  line-height: 1.25;
+}
+
+.exam-detail-top-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.exam-detail-bento-row {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.exam-detail-bento-card {
+  padding: 14px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+}
+
+.bento-card-head {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 12px;
+  font-weight: 800;
+  color: var(--text-dark);
+}
+
+.bento-mini-grid-3 {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.bento-mini-grid-2 {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.exam-detail-syllabus-shell {
+  padding: 16px 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.exam-detail-syllabus-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.exam-detail-syllabus-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 310px), 1fr));
+  gap: 12px;
+  align-items: start;
 }
 
 /* Important Topics to Study List */
@@ -4134,18 +4238,31 @@ body {
    ========================================================================= */
 @media (max-width: 1320px) {
   .sidebar {
-    width: 222px;
-    padding: 20px 14px;
+    width: 208px;
+    padding: 16px 12px;
+  }
+  .sidebar.collapsed {
+    width: 70px;
+    padding: 16px 10px;
   }
   .main-wrapper {
-    padding: 20px 22px;
+    padding: 18px 20px;
   }
   .dashboard-grid {
-    grid-template-columns: minmax(0, 1fr) 310px;
-    gap: 18px;
+    grid-template-columns: minmax(0, 1fr) 300px;
+    gap: 16px;
   }
   .stat-pill-row {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 1120px) {
+  .exam-detail-bento-row {
+    grid-template-columns: 1fr 1fr;
+  }
+  .exam-detail-bento-row .exam-detail-bento-card:last-child {
+    grid-column: 1 / -1;
   }
 }
 
@@ -4182,8 +4299,9 @@ body {
     top: 0;
     bottom: 0;
     left: 0;
-    width: 264px;
-    padding: 22px 16px;
+    height: 100dvh;
+    width: min(74vw, 236px);
+    padding: 18px 14px calc(18px + env(safe-area-inset-bottom, 0px));
     transform: translateX(-105%);
     z-index: 60;
     box-shadow: 4px 0 28px rgba(9, 14, 26, 0.24);
@@ -4306,6 +4424,20 @@ body {
 }
 
 @media (max-width: 640px) {
+  .sidebar,
+  .sidebar.collapsed {
+    width: min(72vw, 222px);
+    padding: 16px 12px calc(18px + env(safe-area-inset-bottom, 0px));
+  }
+  .exam-detail-bento-row {
+    grid-template-columns: 1fr;
+  }
+  .bento-mini-grid-3 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .bento-mini-grid-3 .pattern-spec-box:last-child {
+    grid-column: 1 / -1;
+  }
   .main-wrapper {
     padding: 14px 12px calc(86px + env(safe-area-inset-bottom, 0px));
   }

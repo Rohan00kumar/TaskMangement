@@ -25,7 +25,6 @@ import SettingsView from './components/views/SettingsView';
 // Modals
 import AddTaskModal from './components/modals/AddTaskModal';
 import SubjectManagerModal from './components/modals/SubjectManagerModal';
-import ExamDetailModal from './components/modals/ExamDetailModal';
 
 export default function App() {
   const [theme, setTheme] = useState(loadTheme);
@@ -55,11 +54,6 @@ export default function App() {
   const subjectManagerExam = useMemo(
     () => (data.exams || []).find((e) => e.id === subjectManagerExamId) || null,
     [data.exams, subjectManagerExamId]
-  );
-
-  const detailExam = useMemo(
-    () => (data.exams || []).find((e) => e.id === detailExamId) || null,
-    [data.exams, detailExamId]
   );
 
   // Sync Theme
@@ -365,7 +359,11 @@ export default function App() {
       {/* Left Sidebar Navigation */}
       <Sidebar
         activeTab={activeTab}
-        setActiveTab={setActiveTab}
+        setActiveTab={(tab) => {
+          setActiveTab(tab);
+          if (tab !== 'exams') setDetailExamId(null);
+          else setDetailExamId(null);
+        }}
         user={data.user}
         githubProfile={data.github?.profile}
         examsCount={data.exams?.length || 0}
@@ -409,9 +407,15 @@ export default function App() {
             onJumpToDate={handleJumpToDate}
             onToggleTimelineEvent={handleToggleTimelineEvent}
             onDeleteTimelineEvent={handleDeleteTimelineEvent}
-            onNavigateTab={setActiveTab}
+            onNavigateTab={(tab) => {
+              setDetailExamId(null);
+              setActiveTab(tab);
+            }}
             onOpenAddModal={handleOpenAddModal}
-            onViewExam={(exam) => setDetailExamId(exam.id)}
+            onViewExam={(exam) => {
+              setActiveTab('exams');
+              setDetailExamId(exam.id);
+            }}
           />
         )}
 
@@ -420,6 +424,8 @@ export default function App() {
             exams={data.exams}
             globalSearch={searchTerm}
             onClearGlobalSearch={() => setSearchTerm('')}
+            selectedDetailExamId={detailExamId}
+            onSelectDetailExam={setDetailExamId}
             onOpenAddExam={() => handleOpenAddModal('exam')}
             onEditExam={handleOpenEditExam}
             onOpenManageSubjects={(exam) => setSubjectManagerExamId(exam.id)}
@@ -486,19 +492,6 @@ export default function App() {
         onClose={() => setSubjectManagerExamId(null)}
         exam={subjectManagerExam}
         onUpdateExamSubjects={handleUpdateExamSubjects}
-      />
-
-      <ExamDetailModal
-        isOpen={Boolean(detailExam)}
-        onClose={() => setDetailExamId(null)}
-        exam={detailExam}
-        onOpenManageSubjects={(exam) => setSubjectManagerExamId(exam.id)}
-        onEditExam={(exam) => {
-          setDetailExamId(null);
-          handleOpenEditExam(exam);
-        }}
-        onUpdateExamSubjects={handleUpdateExamSubjects}
-        onToggleRegistration={handleToggleRegistrationStatus}
       />
     </div>
   );
