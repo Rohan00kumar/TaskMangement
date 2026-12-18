@@ -261,10 +261,16 @@ export default function App() {
 
   // Courses CRUD Handlers
   const handleAddCourse = (newCourse) => {
-    commitWorkspace((prev) => ({
-      ...prev,
-      courses: [newCourse, ...(prev.courses || [])]
-    }));
+    commitWorkspace((prev) => {
+      const existing = prev.courses || [];
+      if (newCourse?.id && existing.some((c) => c.id === newCourse.id)) {
+        return prev;
+      }
+      return {
+        ...prev,
+        courses: [newCourse, ...existing]
+      };
+    });
   };
 
   const handleToggleCourseStatus = (courseId) => {
@@ -438,6 +444,7 @@ export default function App() {
             onSaveGithubConfig={handleSaveGithubConfig}
             onDisconnectGithub={handleDisconnectGithub}
             onBookmarkRepo={handleBookmarkGithubRepo}
+            onAddCourse={handleAddCourse}
             globalSearch={searchTerm}
           />
         )}

@@ -14,12 +14,12 @@ function PathFlowLogo({ size = 36 }) {
     <svg width={size} height={size} viewBox="0 0 40 40" fill="none" xmlns="http://www.w3.org/2000/svg">
       <defs>
         <linearGradient id="pfGradPrimary" x1="0%" y1="0%" x2="100%" y2="100%">
-          <stop offset="0%" stopColor="#B298E7" />
-          <stop offset="100%" stopColor="#ED80E9" />
+          <stop offset="0%" stopColor="#3B5BDB" />
+          <stop offset="100%" stopColor="#0EA5E9" />
         </linearGradient>
         <linearGradient id="pfGradCyan" x1="0%" y1="0%" x2="100%" y2="100%">
-          <stop offset="0%" stopColor="#D5F3D8" />
-          <stop offset="100%" stopColor="#B8E3E9" />
+          <stop offset="0%" stopColor="#D1FAE5" />
+          <stop offset="100%" stopColor="#BAE6FD" />
         </linearGradient>
       </defs>
       <rect width="40" height="40" rx="12" fill="url(#pfGradPrimary)" />
@@ -157,7 +157,7 @@ export default function Sidebar({
                     width: '34px',
                     height: '34px',
                     borderRadius: '50%',
-                    background: 'linear-gradient(135deg, #7F70F1 0%, #6C5DD3 100%)',
+                    background: 'var(--primary-grad)',
                     color: '#fff',
                     fontWeight: '700',
                     fontSize: '13px',

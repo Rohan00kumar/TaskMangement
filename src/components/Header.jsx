@@ -75,15 +75,15 @@ export default function Header({
           title={theme === 'dark' ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
         >
           {theme === 'dark' ? (
-            <Sun size={16} color="#FFB800" />
+            <Sun size={16} color="var(--amber)" />
           ) : (
-            <Moon size={16} color="#6C5DD3" />
+            <Moon size={16} color="var(--primary)" />
           )}
           <span className="theme-toggle-label">{theme === 'dark' ? 'Light' : 'Dark'}</span>
         </button>
 
         <div className="date-chip">
-          <Calendar size={14} color="#6C5DD3" />
+          <Calendar size={14} color="var(--primary)" />
           <span>Today: {shortDateStr}</span>
         </div>
 

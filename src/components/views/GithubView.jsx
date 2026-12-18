@@ -13,6 +13,7 @@ import {
   ChevronRight,
   ChevronDown,
   GitBranch,
+  GitFork,
   Star,
   Users,
   BookMarked,
@@ -20,15 +21,47 @@ import {
   AlertCircle,
   Lock,
   Globe,
-  BookmarkPlus
+  BookmarkPlus,
+  ArrowLeft,
+  ArrowRight,
+  Layers,
+  GraduationCap,
+  Plus,
+  Sparkles,
+  Trash2
 } from 'lucide-react';
 import {
   fetchGithubProfile,
   fetchGithubRepos,
   fetchRepoTree,
+  fetchRepoLanguages,
   fetchGithubFile,
   clearGithubCache
 } from '../../services/githubService';
+import {
+  analyzeRepositoryProject,
+  formatRelativeDate,
+  getLanguageColor
+} from '../../utils/repoAnalyzer';
+
+const STUDY_STORAGE_KEY = 'pathflow_repo_study_v1';
+
+function loadStudyState() {
+  try {
+    const raw = localStorage.getItem(STUDY_STORAGE_KEY);
+    return raw ? JSON.parse(raw) : {};
+  } catch {
+    return {};
+  }
+}
+
+function saveStudyState(state) {
+  try {
+    localStorage.setItem(STUDY_STORAGE_KEY, JSON.stringify(state));
+  } catch {
+    // ignore storage quota errors
+  }
+}
 
 function GithubMark({ size = 18 }) {
   return (
@@ -38,7 +71,6 @@ function GithubMark({ size = 18 }) {
   );
 }
 
-// Build nested tree structure from GitHub flat recursive tree array
 function buildNestedTree(flatItems) {
   const root = { name: '', path: '', type: 'tree', children: {} };
 
@@ -128,6 +160,7 @@ export default function GithubView({
   onSaveGithubConfig,
   onDisconnectGithub,
   onBookmarkRepo,
+  onAddCourse,
   globalSearch = ''
 }) {
   const [usernameInput, setUsernameInput] = useState(githubConfig?.username || 'Rohan00kumar');
@@ -144,18 +177,27 @@ export default function GithubView({
   const [visibilityFilter, setVisibilityFilter] = useState('all'); // 'all' | 'public' | 'private'
   const [bookmarkedRepoId, setBookmarkedRepoId] = useState(null);
 
-  // Active Repository & Code Reader State
+  // Focused Project Workspace State (null = show space-optimized Project Gallery)
   const [selectedRepo, setSelectedRepo] = useState(null);
+  const [projectTab, setProjectTab] = useState('overview'); // 'overview' | 'code'
+
   const [treeItems, setTreeItems] = useState([]);
+  const [repoLanguages, setRepoLanguages] = useState({});
+  const [repoManifests, setRepoManifests] = useState({ readme: '', packageJson: '', requirements: '' });
+  const [isLoadingProject, setIsLoadingProject] = useState(false);
+
   const [fileSearch, setFileSearch] = useState('');
   const [expandedDirs, setExpandedDirs] = useState({});
-  const [isLoadingTree, setIsLoadingTree] = useState(false);
-
   const [activeFile, setActiveFile] = useState(null);
   const [isLoadingFile, setIsLoadingFile] = useState(false);
   const [copiedCode, setCopiedCode] = useState(false);
 
-  // Sync saved GitHub connection on mount
+  // Study Progress & Custom Notes per Repository
+  const [studyStateByRepo, setStudyStateByRepo] = useState(loadStudyState);
+  const [customTopicTitle, setCustomTopicTitle] = useState('');
+  const [customTopicNote, setCustomTopicNote] = useState('');
+  const [savedTopicId, setSavedTopicId] = useState(null);
+
   useEffect(() => {
     if (githubConfig?.username) {
       setUsernameInput(githubConfig.username);
@@ -163,6 +205,15 @@ export default function GithubView({
       loadGithubWorkspace(githubConfig.username, githubConfig.token || '', false);
     }
   }, []);
+
+  const updateRepoStudy = (repoId, updater) => {
+    setStudyStateByRepo((prev) => {
+      const current = prev[repoId] || { completedIds: [], customTopics: [] };
+      const next = { ...prev, [repoId]: updater(current) };
+      saveStudyState(next);
+      return next;
+    });
+  };
 
   const loadGithubWorkspace = async (user, token = '', skipCache = false) => {
     const clean = (user || '').trim().replace(/^@/, '');
@@ -196,10 +247,6 @@ export default function GithubView({
           },
           lastSynced: new Date().toISOString()
         });
-      }
-
-      if (repoList.length > 0 && !selectedRepo) {
-        handleOpenRepo(repoList[0], prof.login, token);
       }
     } catch (err) {
       setErrorMsg(err?.message || 'Unable to connect to GitHub profile.');
@@ -235,58 +282,87 @@ export default function GithubView({
     if (onDisconnectGithub) onDisconnectGithub();
   };
 
-  const handleOpenRepo = async (repo, ownerOverride, tokenOverride) => {
-    const owner = ownerOverride || repo.owner?.login || profile?.login;
-    const tok = tokenOverride !== undefined ? tokenOverride : tokenInput;
+  // Opens Project Overview & Study Topics first (NOT cramped code panels!)
+  const handleOpenRepo = async (repo) => {
+    const owner = repo.owner?.login || profile?.login;
+    const tok = tokenInput;
     const branch = repo.default_branch || 'main';
 
     setSelectedRepo(repo);
+    setProjectTab('overview');
     setActiveFile(null);
     setTreeItems([]);
+    setRepoLanguages({});
+    setRepoManifests({ readme: '', packageJson: '', requirements: '' });
     setExpandedDirs({});
     setFileSearch('');
-    setIsLoadingTree(true);
+    setIsLoadingProject(true);
     setErrorMsg('');
 
     try {
-      const result = await fetchRepoTree(owner, repo.name, branch, tok);
-      setTreeItems(result.tree);
+      const [treeRes, langsRes] = await Promise.all([
+        fetchRepoTree(owner, repo.name, branch, tok),
+        fetchRepoLanguages(owner, repo.name, tok).catch(() => ({}))
+      ]);
 
-      // Auto-expand top-level folder or open README / first file
-      const readme = result.tree.find(
-        (t) => t.type === 'blob' && /^readme\.md$/i.test(t.path)
-      );
-      const firstCodeFile = result.tree.find(
-        (t) => t.type === 'blob' && /\.(js|jsx|ts|tsx|py|java|cpp|c|go|rs|html|css|md|json)$/i.test(t.path)
-      );
-      const initialTarget = readme || firstCodeFile;
-      if (initialTarget) {
-        handleReadFile(initialTarget.path, owner, repo.name, branch, tok);
-      }
+      setTreeItems(treeRes.tree);
+      setRepoLanguages(langsRes);
+
+      // Quietly fetch README and manifest files if present to build rich Project Details & Study Topics
+      const blobs = treeRes.tree.filter((t) => t.type === 'blob');
+      const readmeNode = blobs.find((t) => /^readme\.md$/i.test(t.path));
+      const pkgNode = blobs.find((t) => /^package\.json$/i.test(t.path));
+      const reqNode = blobs.find((t) => /^(requirements\.txt|pyproject\.toml)$/i.test(t.path));
+
+      const [readmeData, pkgData, reqData] = await Promise.all([
+        readmeNode ? fetchGithubFile(owner, repo.name, readmeNode.path, branch, tok).catch(() => null) : Promise.resolve(null),
+        pkgNode ? fetchGithubFile(owner, repo.name, pkgNode.path, branch, tok).catch(() => null) : Promise.resolve(null),
+        reqNode ? fetchGithubFile(owner, repo.name, reqNode.path, branch, tok).catch(() => null) : Promise.resolve(null)
+      ]);
+
+      setRepoManifests({
+        readme: readmeData?.content || '',
+        packageJson: pkgData?.content || '',
+        requirements: reqData?.content || ''
+      });
     } catch (err) {
-      setErrorMsg(err?.message || 'Could not load repository file tree.');
+      setErrorMsg(err?.message || 'Could not load repository details.');
     } finally {
-      setIsLoadingTree(false);
+      setIsLoadingProject(false);
     }
   };
 
-  const handleReadFile = async (filePath, ownerOverride, repoOverride, branchOverride, tokenOverride) => {
-    const owner = ownerOverride || selectedRepo?.owner?.login || profile?.login;
-    const repoName = repoOverride || selectedRepo?.name;
-    const branch = branchOverride || selectedRepo?.default_branch || 'main';
-    const tok = tokenOverride !== undefined ? tokenOverride : tokenInput;
+  const handleReadFile = async (filePath, switchToCodeTab = false) => {
+    const owner = selectedRepo?.owner?.login || profile?.login;
+    const repoName = selectedRepo?.name;
+    const branch = selectedRepo?.default_branch || 'main';
+    if (!owner || !repoName || !filePath) return;
 
-    if (!owner || !repoName) return;
+    if (switchToCodeTab) {
+      setProjectTab('code');
+    }
 
     setIsLoadingFile(true);
     setErrorMsg('');
     try {
-      const fileData = await fetchGithubFile(owner, repoName, filePath, branch, tok);
+      const fileData = await fetchGithubFile(owner, repoName, filePath, branch, tokenInput);
       setActiveFile(fileData);
     } catch (err) {
       setErrorMsg(err?.message || 'Failed to read file contents.');
     } finally {
       setIsLoadingFile(false);
+    }
+  };
+
+  const handleSwitchToCodeTab = () => {
+    setProjectTab('code');
+    if (!activeFile && treeItems.length > 0) {
+      const readme = treeItems.find((t) => t.type === 'blob' && /^readme\.md$/i.test(t.path));
+      const firstCode = treeItems.find(
+        (t) => t.type === 'blob' && /\.(js|jsx|ts|tsx|py|java|cpp|c|go|rs|html|css|md|json)$/i.test(t.path)
+      );
+      const target = firstCode || readme;
+      if (target) handleReadFile(target.path, false);
     }
   };
 
@@ -297,8 +373,44 @@ export default function GithubView({
       setCopiedCode(true);
       setTimeout(() => setCopiedCode(false), 2000);
     } catch {
-      // ignore clipboard restrictions
+      // ignore clipboard errors
     }
+  };
+
+  const handleAddCustomStudyTopic = (e) => {
+    e.preventDefault();
+    if (!selectedRepo || !customTopicTitle.trim()) return;
+    const newTopic = {
+      id: `custom-${Date.now()}`,
+      title: customTopicTitle.trim(),
+      layer: 'Personal Focus',
+      courseCategory: 'Notes & Material',
+      reason: customTopicNote.trim() || `Custom study takeaway from ${selectedRepo.name}.`,
+      isCustom: true
+    };
+    updateRepoStudy(selectedRepo.id, (curr) => ({
+      ...curr,
+      customTopics: [newTopic, ...(curr.customTopics || [])]
+    }));
+    setCustomTopicTitle('');
+    setCustomTopicNote('');
+  };
+
+  const handleSaveTopicToCourses = (topic) => {
+    if (!onAddCourse || !selectedRepo) return;
+    onAddCourse({
+      id: `gh-topic-${selectedRepo.id}-${topic.id}`,
+      title: `${topic.title} (${selectedRepo.name})`,
+      category: topic.courseCategory || 'Notes & Material',
+      resourceType: 'Project Study Topic',
+      platform: `GitHub: ${selectedRepo.name}`,
+      instructor: selectedRepo.language || topic.layer,
+      status: 'in_progress',
+      certificateUrl: selectedRepo.html_url,
+      keyLearnings: topic.reason
+    });
+    setSavedTopicId(topic.id);
+    setTimeout(() => setSavedTopicId(null), 1800);
   };
 
   const languages = useMemo(() => {
@@ -322,10 +434,34 @@ export default function GithubView({
       const matchQ =
         !q ||
         r.name.toLowerCase().includes(q) ||
-        (r.description || '').toLowerCase().includes(q);
+        (r.description || '').toLowerCase().includes(q) ||
+        (r.topics || []).some((t) => t.toLowerCase().includes(q));
       return matchLang && matchVis && matchQ;
     });
   }, [repos, repoSearch, globalSearch, languageFilter, visibilityFilter]);
+
+  const projectAnalysis = useMemo(() => {
+    if (!selectedRepo) return null;
+    return analyzeRepositoryProject({
+      repo: selectedRepo,
+      treeItems,
+      languages: repoLanguages,
+      packageJsonText: repoManifests.packageJson,
+      requirementsText: repoManifests.requirements,
+      readmeText: repoManifests.readme
+    });
+  }, [selectedRepo, treeItems, repoLanguages, repoManifests]);
+
+  const activeRepoStudy = selectedRepo
+    ? studyStateByRepo[selectedRepo.id] || { completedIds: [], customTopics: [] }
+    : { completedIds: [], customTopics: [] };
+
+  const allStudyTopics = useMemo(() => {
+    if (!projectAnalysis) return [];
+    return [...(activeRepoStudy.customTopics || []), ...(projectAnalysis.studyTopics || [])];
+  }, [projectAnalysis, activeRepoStudy.customTopics]);
+
+  const studiedCount = allStudyTopics.filter((t) => activeRepoStudy.completedIds.includes(t.id)).length;
 
   const nestedTree = useMemo(() => {
     if (!treeItems.length) return [];
@@ -353,7 +489,7 @@ export default function GithubView({
             <div>
               <h2 className="view-main-title">Connect GitHub Profile</h2>
               <span style={{ fontSize: '12px', color: 'var(--text-muted)' }}>
-                Browse your repositories and read your source code directly inside PathFlow
+                Browse your repositories cleanly, inspect project details & study key engineering topics
               </span>
             </div>
           </div>
@@ -438,15 +574,14 @@ export default function GithubView({
                   <BookMarked size={13} color="var(--primary)" /> {repos.length || profile.public_repos} Repos
                 </span>
                 <span className="gh-stat-inline">
-                  <Users size={13} color="#1B7A8C" /> {profile.followers} Followers
+                  <Users size={13} color="var(--teal)" /> {profile.followers} Followers
                 </span>
-                {languages.slice(1, 6).map((lang) => (
+                {!selectedRepo && languages.slice(1, 6).map((lang) => (
                   <button
                     key={lang}
                     type="button"
                     onClick={() => setLanguageFilter(languageFilter === lang ? 'All' : lang)}
-                    className="gh-lang-pill"
-                    style={languageFilter === lang ? { background: 'var(--primary-grad)', color: '#fff', borderColor: 'transparent' } : undefined}
+                    className={`gh-lang-pill ${languageFilter === lang ? 'active' : ''}`}
                     title={`Filter repositories by ${lang}`}
                   >
                     {lang}
@@ -464,7 +599,7 @@ export default function GithubView({
               style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', padding: '7px 12px' }}
               title="Add GitHub Personal Access Token to unlock private repositories"
             >
-              <KeyRound size={13} color={tokenInput ? '#20C978' : 'var(--primary)'} />
+              <KeyRound size={13} color={tokenInput ? 'var(--sage)' : 'var(--primary)'} />
               <span>{tokenInput ? 'Private Token Active' : 'Private Repos Token'}</span>
             </button>
             <button
@@ -481,7 +616,7 @@ export default function GithubView({
               type="button"
               className="btn-secondary"
               onClick={handleDisconnect}
-              style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', padding: '7px 14px', color: '#FF754C' }}
+              style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', padding: '7px 14px', color: 'var(--danger)' }}
             >
               <LogOut size={13} />
               <span>Switch Account</span>
@@ -522,23 +657,16 @@ export default function GithubView({
         </div>
       )}
 
-      {/* Repository Selector + Code Reader Workspace */}
-      {profile && (
-        <div className="gh-workspace-grid">
-          {/* Left Column: Repositories List */}
-          <div className="card-panel gh-repos-sidebar">
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '10px', marginBottom: '12px' }}>
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                <span style={{ fontSize: '13px', fontWeight: '800', color: 'var(--text-dark)' }}>
-                  Repositories ({filteredRepos.length})
-                </span>
-              </div>
-
-              <div className="minimal-search-box" style={{ width: '100%' }}>
-                <Search size={13} color="var(--text-muted)" />
+      {/* VIEW 1: Space-Optimized Project Gallery (Nothing auto-opened!) */}
+      {profile && !selectedRepo && (
+        <>
+          <div className="card-panel gh-toolbar">
+            <div className="gh-toolbar-left">
+              <div className="minimal-search-box" style={{ flex: 1, minWidth: '210px', maxWidth: '380px' }}>
+                <Search size={14} color="var(--text-muted)" />
                 <input
                   type="text"
-                  placeholder="Find repository..."
+                  placeholder="Search repositories by name, stack or topic..."
                   value={repoSearch}
                   onChange={(e) => setRepoSearch(e.target.value)}
                   className="minimal-search-input"
@@ -546,284 +674,608 @@ export default function GithubView({
                 />
               </div>
 
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '6px' }}>
-                <select
-                  value={languageFilter}
-                  onChange={(e) => setLanguageFilter(e.target.value)}
-                  className="form-select"
-                  style={{ padding: '6px 8px', fontSize: '11px' }}
-                >
-                  {languages.map((lang) => (
-                    <option key={lang} value={lang}>
-                      {lang === 'All' ? 'All Langs' : lang}
-                    </option>
-                  ))}
-                </select>
+              <select
+                value={languageFilter}
+                onChange={(e) => setLanguageFilter(e.target.value)}
+                className="form-select"
+                style={{ width: 'auto', padding: '7px 12px', fontSize: '12px' }}
+              >
+                {languages.map((lang) => (
+                  <option key={lang} value={lang}>
+                    {lang === 'All' ? 'All Languages' : lang}
+                  </option>
+                ))}
+              </select>
 
-                <select
-                  value={visibilityFilter}
-                  onChange={(e) => setVisibilityFilter(e.target.value)}
-                  className="form-select"
-                  style={{ padding: '6px 8px', fontSize: '11px' }}
-                >
-                  <option value="all">All Repos</option>
-                  <option value="public">Public</option>
-                  <option value="private">Private</option>
-                </select>
-              </div>
+              <select
+                value={visibilityFilter}
+                onChange={(e) => setVisibilityFilter(e.target.value)}
+                className="form-select"
+                style={{ width: 'auto', padding: '7px 12px', fontSize: '12px' }}
+              >
+                <option value="all">All Visibility</option>
+                <option value="public">Public Only</option>
+                <option value="private">Private Only</option>
+              </select>
             </div>
 
-            <div className="gh-repo-list">
-              {filteredRepos.map((repo) => {
-                const isActive = selectedRepo?.id === repo.id;
-                return (
-                  <button
-                    key={repo.id}
-                    type="button"
-                    onClick={() => handleOpenRepo(repo)}
-                    className={`gh-repo-item ${isActive ? 'active' : ''}`}
-                  >
-                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', width: '100%', gap: '6px' }}>
-                      <span className="gh-repo-name">{repo.name}</span>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '5px', flexShrink: 0 }}>
-                        {repo.private ? (
-                          <Lock size={11} color="#FF754C" title="Private Repository" />
-                        ) : (
-                          <Globe size={11} color="var(--text-muted)" title="Public Repository" />
-                        )}
-                        {repo.stargazers_count > 0 && (
-                          <span className="gh-star-pill">
-                            <Star size={10} /> {repo.stargazers_count}
-                          </span>
-                        )}
-                      </div>
-                    </div>
-                    {repo.description && (
-                      <span className="gh-repo-desc">{repo.description}</span>
-                    )}
-                    <div className="gh-repo-meta">
-                      {repo.language && <span className="minimal-topic-chip" style={{ fontSize: '10px', padding: '1px 6px' }}>{repo.language}</span>}
-                      <span style={{ fontSize: '10px', color: 'var(--text-muted)' }}>
-                        {repo.default_branch}
-                      </span>
-                    </div>
-                  </button>
-                );
-              })}
-
-              {filteredRepos.length === 0 && (
-                <div style={{ textAlign: 'center', padding: '20px', fontSize: '12px', color: 'var(--text-muted)' }}>
-                  No matching repositories found.
-                </div>
-              )}
+            <div className="gh-toolbar-right">
+              <span className="minimal-topic-chip" style={{ fontSize: '11.5px', fontWeight: '700' }}>
+                {filteredRepos.length} {filteredRepos.length === 1 ? 'Project' : 'Projects'}
+              </span>
             </div>
           </div>
 
-          {/* Right Area: File Explorer + Code Reader */}
-          <div className="card-panel gh-reader-panel">
-            {!selectedRepo ? (
-              <div style={{ textAlign: 'center', padding: '48px 20px', color: 'var(--text-muted)' }}>
-                <FileCode2 size={36} color="var(--primary)" style={{ margin: '0 auto 10px' }} />
-                <p style={{ fontSize: '13px', fontWeight: '700', color: 'var(--text-dark)' }}>
-                  Select a repository to read its source code
+          <div className="gh-projects-grid">
+            {filteredRepos.map((repo, idx) => (
+              <button
+                key={repo.id}
+                type="button"
+                onClick={() => handleOpenRepo(repo)}
+                className="gh-project-card"
+                style={{ animationDelay: `${Math.min(idx * 25, 250)}ms` }}
+              >
+                <div className="gh-project-card-head">
+                  <div style={{ minWidth: 0 }}>
+                    <h3 className="gh-project-title">{repo.name}</h3>
+                    <span style={{ fontSize: '11px', color: 'var(--text-subtle)', fontWeight: '600' }}>
+                      {formatRelativeDate(repo.pushed_at || repo.updated_at)}
+                    </span>
+                  </div>
+                  <span className={`gh-visibility-pill ${repo.private ? 'private' : 'public'}`}>
+                    {repo.private ? <Lock size={10} /> : <Globe size={10} />}
+                    <span>{repo.private ? 'Private' : 'Public'}</span>
+                  </span>
+                </div>
+
+                <p className="gh-project-desc">
+                  {repo.description || 'Click to inspect project architecture, key study topics, and source files.'}
                 </p>
-              </div>
-            ) : (
-              <div className="gh-reader-inner">
-                {/* Repo Subheader */}
-                <div className="gh-reader-topbar">
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
-                    <span style={{ fontSize: '14px', fontWeight: '800', color: 'var(--text-dark)' }}>
-                      {selectedRepo.name}
+
+                <div className="gh-project-tags">
+                  {repo.language && (
+                    <span className="gh-lang-ratio-chip" style={{ padding: '2px 8px', fontSize: '10.5px' }}>
+                      <span className="gh-lang-dot" style={{ backgroundColor: getLanguageColor(repo.language) }} />
+                      {repo.language}
                     </span>
-                    <span className="minimal-topic-chip" style={{ display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
-                      <GitBranch size={11} /> {selectedRepo.default_branch}
+                  )}
+                  {(repo.topics || []).slice(0, 2).map((t) => (
+                    <span key={t} className="minimal-topic-chip" style={{ fontSize: '10px', padding: '2px 7px' }}>
+                      {t}
                     </span>
-                  </div>
-                  <div style={{ display: 'flex', gap: '8px', alignItems: 'center', flexWrap: 'wrap' }}>
-                    {onBookmarkRepo && (
-                      <button
-                        type="button"
-                        className="btn-secondary"
-                        style={{ padding: '5px 10px', fontSize: '11px', display: 'inline-flex', alignItems: 'center', gap: '4px' }}
-                        onClick={() => {
-                          onBookmarkRepo(selectedRepo);
-                          setBookmarkedRepoId(selectedRepo.id);
-                          setTimeout(() => setBookmarkedRepoId(null), 2000);
-                        }}
-                      >
-                        {bookmarkedRepoId === selectedRepo.id ? (
-                          <>
-                            <Check size={11} color="#20C978" />
-                            <span>Saved to Courses</span>
-                          </>
-                        ) : (
-                          <>
-                            <BookmarkPlus size={11} />
-                            <span>Save to Resources</span>
-                          </>
-                        )}
-                      </button>
-                    )}
-                    <a
-                      href={selectedRepo.html_url}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="btn-secondary"
-                      style={{ padding: '5px 10px', fontSize: '11px', textDecoration: 'none', display: 'inline-flex', alignItems: 'center', gap: '4px' }}
-                    >
-                      <span>Open Repo</span>
-                      <ExternalLink size={11} />
-                    </a>
-                  </div>
+                  ))}
+                  {!repo.language && (!repo.topics || repo.topics.length === 0) && (
+                    <span className="minimal-topic-chip" style={{ fontSize: '10px', padding: '2px 7px' }}>
+                      <GitBranch size={10} style={{ marginRight: '3px' }} /> {repo.default_branch || 'main'}
+                    </span>
+                  )}
                 </div>
 
-                {/* Split Tree & Code Content */}
-                <div className="gh-split-viewer">
-                  {/* File Tree Column */}
-                  <div className="gh-file-tree-pane">
-                    <div className="minimal-search-box" style={{ width: '100%', marginBottom: '8px' }}>
-                      <Search size={12} color="var(--text-muted)" />
-                      <input
-                        type="text"
-                        placeholder="Filter files..."
-                        value={fileSearch}
-                        onChange={(e) => setFileSearch(e.target.value)}
-                        className="minimal-search-input"
-                        style={{ width: '100%', fontSize: '11.5px' }}
-                      />
-                    </div>
-
-                    {isLoadingTree ? (
-                      <div style={{ padding: '20px', textAlign: 'center', fontSize: '12px', color: 'var(--text-muted)' }}>
-                        Loading file tree...
-                      </div>
-                    ) : (
-                      <div className="gh-tree-scroll">
-                        {fileSearch.trim() ? (
-                          treeItems
-                            .filter((t) => t.type === 'blob' && t.path.toLowerCase().includes(fileSearch.trim().toLowerCase()))
-                            .slice(0, 60)
-                            .map((item) => (
-                              <button
-                                key={item.path}
-                                type="button"
-                                onClick={() => handleReadFile(item.path)}
-                                className={`gh-tree-row ${activeFile?.path === item.path ? 'active' : ''}`}
-                                title={item.path}
-                              >
-                                <FileCode2 size={13} />
-                                <span className="gh-tree-name">{item.path}</span>
-                              </button>
-                            ))
-                        ) : (
-                          nestedTree.map((node) => (
-                            <FileTreeNode
-                              key={node.path}
-                              node={node}
-                              depth={0}
-                              expandedDirs={expandedDirs}
-                              onToggleDir={(dirPath) =>
-                                setExpandedDirs((prev) => ({ ...prev, [dirPath]: !prev[dirPath] }))
-                              }
-                              activeFilePath={activeFile?.path}
-                              onSelectFile={(p) => handleReadFile(p)}
-                            />
-                          ))
-                        )}
-                      </div>
-                    )}
+                <div className="gh-project-card-foot">
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                    <span style={{ display: 'inline-flex', alignItems: 'center', gap: '3px' }}>
+                      <Star size={12} color="var(--amber)" /> {repo.stargazers_count || 0}
+                    </span>
+                    <span style={{ display: 'inline-flex', alignItems: 'center', gap: '3px' }}>
+                      <GitFork size={12} /> {repo.forks_count || 0}
+                    </span>
                   </div>
-
-                  {/* Code Content Column */}
-                  <div className="gh-code-pane">
-                    {isLoadingFile ? (
-                      <div style={{ padding: '40px', textAlign: 'center', fontSize: '12px', color: 'var(--text-muted)' }}>
-                        Reading file from GitHub...
-                      </div>
-                    ) : !activeFile ? (
-                      <div style={{ padding: '40px', textAlign: 'center', fontSize: '12px', color: 'var(--text-muted)' }}>
-                        <FileText size={28} color="var(--text-muted)" style={{ margin: '0 auto 8px' }} />
-                        <span>Click any file in the tree to read its code</span>
-                      </div>
-                    ) : (
-                      <>
-                        <div className="gh-code-header">
-                          <div style={{ display: 'flex', alignItems: 'center', gap: '8px', minWidth: 0 }}>
-                            <span className="gh-code-path" title={activeFile.path}>
-                              {activeFile.path}
-                            </span>
-                            {!activeFile.isBinary && (
-                              <span className="minimal-topic-chip" style={{ fontSize: '10px', flexShrink: 0, background: 'var(--pill-green-bg)', color: 'var(--pill-green-text)' }}>
-                                {codeLines.length} lines
-                              </span>
-                            )}
-                            <span className="minimal-topic-chip" style={{ fontSize: '10px', flexShrink: 0 }}>
-                              {Math.max(1, Math.round((activeFile.size || 0) / 1024))} KB
-                            </span>
-                          </div>
-
-                          <div style={{ display: 'flex', gap: '6px', flexShrink: 0 }}>
-                            {!activeFile.isBinary && (
-                              <button
-                                type="button"
-                                className="btn-secondary"
-                                onClick={handleCopyCode}
-                                style={{ padding: '4px 10px', fontSize: '11px', display: 'inline-flex', alignItems: 'center', gap: '4px' }}
-                              >
-                                {copiedCode ? <Check size={12} color="#20C978" /> : <Copy size={12} />}
-                                <span>{copiedCode ? 'Copied' : 'Copy'}</span>
-                              </button>
-                            )}
-                            {activeFile.htmlUrl && (
-                              <a
-                                href={activeFile.htmlUrl}
-                                target="_blank"
-                                rel="noreferrer"
-                                className="icon-arrow-btn"
-                                title="View File on GitHub"
-                              >
-                                <ExternalLink size={12} />
-                              </a>
-                            )}
-                          </div>
-                        </div>
-
-                        {activeFile.isBinary ? (
-                          <div style={{ padding: '24px', textAlign: 'center' }}>
-                            {/\.(png|jpe?g|gif|webp|svg)$/i.test(activeFile.name) && activeFile.downloadUrl ? (
-                              <img
-                                src={activeFile.downloadUrl}
-                                alt={activeFile.name}
-                                style={{ maxWidth: '100%', maxHeight: '360px', borderRadius: '8px' }}
-                              />
-                            ) : (
-                              <p style={{ fontSize: '12px', color: 'var(--text-muted)' }}>
-                                Binary file ({activeFile.name}). Open on GitHub to download.
-                              </p>
-                            )}
-                          </div>
-                        ) : (
-                          <div className="gh-code-scroll">
-                            <table className="gh-code-table">
-                              <tbody>
-                                {codeLines.map((line, i) => (
-                                  <tr key={i}>
-                                    <td className="gh-line-num">{i + 1}</td>
-                                    <td className="gh-line-code">{line || ' '}</td>
-                                  </tr>
-                                ))}
-                              </tbody>
-                            </table>
-                          </div>
-                        )}
-                      </>
-                    )}
-                  </div>
+                  <span className="gh-project-cta">
+                    <span>Project & Study Topics</span>
+                    <ArrowRight size={12} />
+                  </span>
                 </div>
+              </button>
+            ))}
+
+            {filteredRepos.length === 0 && (
+              <div className="card-panel" style={{ gridColumn: '1 / -1', textAlign: 'center', padding: '36px 20px', color: 'var(--text-muted)' }}>
+                No matching repositories found. Try adjusting search or filters.
               </div>
             )}
           </div>
+        </>
+      )}
+
+      {/* VIEW 2: Focused Project Details, Important Study Topics & Code Explorer */}
+      {profile && selectedRepo && (
+        <div className="gh-project-workspace">
+          {/* Top Project Hero Bar */}
+          <div className="card-panel gh-project-hero">
+            <div className="gh-project-hero-top">
+              <button
+                type="button"
+                className="gh-back-btn"
+                onClick={() => {
+                  setSelectedRepo(null);
+                  setActiveFile(null);
+                  setTreeItems([]);
+                }}
+              >
+                <ArrowLeft size={14} />
+                <span>Back to All Projects</span>
+              </button>
+
+              <div className="gh-mode-tabs">
+                <button
+                  type="button"
+                  className={`gh-mode-tab ${projectTab === 'overview' ? 'active' : ''}`}
+                  onClick={() => setProjectTab('overview')}
+                >
+                  <GraduationCap size={14} />
+                  <span>Details & Study Topics</span>
+                </button>
+                <button
+                  type="button"
+                  className={`gh-mode-tab ${projectTab === 'code' ? 'active' : ''}`}
+                  onClick={handleSwitchToCodeTab}
+                >
+                  <FileCode2 size={14} />
+                  <span>Source Code ({projectAnalysis?.fileCount || 0})</span>
+                </button>
+              </div>
+            </div>
+
+            <div className="gh-project-hero-main">
+              <div style={{ minWidth: 0, flex: 1 }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+                  <h2 style={{ fontSize: '20px', fontWeight: '800', color: 'var(--text-dark)' }}>
+                    {selectedRepo.name}
+                  </h2>
+                  <span className={`gh-visibility-pill ${selectedRepo.private ? 'private' : 'public'}`}>
+                    {selectedRepo.private ? <Lock size={10} /> : <Globe size={10} />}
+                    <span>{selectedRepo.private ? 'Private' : 'Public'}</span>
+                  </span>
+                  <span className="minimal-topic-chip" style={{ display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
+                    <GitBranch size={11} /> {selectedRepo.default_branch}
+                  </span>
+                </div>
+                <p style={{ fontSize: '13px', color: 'var(--text-muted)', marginTop: '6px', lineHeight: '1.5' }}>
+                  {selectedRepo.description || 'Repository connected live from your GitHub profile.'}
+                </p>
+              </div>
+
+              <div style={{ display: 'flex', gap: '8px', alignItems: 'center', flexWrap: 'wrap' }}>
+                {onBookmarkRepo && (
+                  <button
+                    type="button"
+                    className="btn-secondary"
+                    style={{ padding: '7px 12px', fontSize: '12px', display: 'inline-flex', alignItems: 'center', gap: '5px' }}
+                    onClick={() => {
+                      onBookmarkRepo(selectedRepo);
+                      setBookmarkedRepoId(selectedRepo.id);
+                      setTimeout(() => setBookmarkedRepoId(null), 2000);
+                    }}
+                  >
+                    {bookmarkedRepoId === selectedRepo.id ? (
+                      <>
+                        <Check size={13} color="var(--sage)" />
+                        <span>Saved to Courses</span>
+                      </>
+                    ) : (
+                      <>
+                        <BookmarkPlus size={13} />
+                        <span>Save Project</span>
+                      </>
+                    )}
+                  </button>
+                )}
+                {selectedRepo.homepage && (
+                  <a
+                    href={selectedRepo.homepage.startsWith('http') ? selectedRepo.homepage : `https://${selectedRepo.homepage}`}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="btn-secondary"
+                    style={{ padding: '7px 12px', fontSize: '12px', textDecoration: 'none', display: 'inline-flex', alignItems: 'center', gap: '5px' }}
+                  >
+                    <Globe size={13} />
+                    <span>Live Demo</span>
+                  </a>
+                )}
+                <a
+                  href={selectedRepo.html_url}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="btn-primary"
+                  style={{ padding: '7px 14px', fontSize: '12px', textDecoration: 'none', display: 'inline-flex', alignItems: 'center', gap: '5px' }}
+                >
+                  <span>Open on GitHub</span>
+                  <ExternalLink size={12} />
+                </a>
+              </div>
+            </div>
+          </div>
+
+          {isLoadingProject ? (
+            <div className="card-panel" style={{ padding: '48px 20px', textAlign: 'center', color: 'var(--text-muted)', fontSize: '13px', fontWeight: '600' }}>
+              Analyzing project structure, languages, and study topics...
+            </div>
+          ) : projectTab === 'overview' && projectAnalysis ? (
+            <div className="gh-study-grid">
+              {/* LEFT: Project Overview, Tech Stack, Key Files & README */}
+              <div className="gh-details-column">
+                <div className="card-panel gh-section-card">
+                  <div className="gh-section-title-row">
+                    <span className="gh-section-title">
+                      <Layers size={15} color="var(--primary)" />
+                      <span>Project Overview & Tech Stack</span>
+                    </span>
+                    <span style={{ fontSize: '11px', color: 'var(--text-muted)', fontWeight: '600' }}>
+                      {formatRelativeDate(selectedRepo.pushed_at || selectedRepo.updated_at)}
+                    </span>
+                  </div>
+
+                  <div className="gh-specs-grid">
+                    <div className="gh-spec-cell">
+                      <span className="gh-spec-lbl">Files</span>
+                      <span className="gh-spec-val">{projectAnalysis.fileCount}</span>
+                    </div>
+                    <div className="gh-spec-cell">
+                      <span className="gh-spec-lbl">Folders</span>
+                      <span className="gh-spec-val">{projectAnalysis.folderCount}</span>
+                    </div>
+                    <div className="gh-spec-cell">
+                      <span className="gh-spec-lbl">Stars / Forks</span>
+                      <span className="gh-spec-val">{selectedRepo.stargazers_count || 0} / {selectedRepo.forks_count || 0}</span>
+                    </div>
+                    <div className="gh-spec-cell">
+                      <span className="gh-spec-lbl">Size</span>
+                      <span className="gh-spec-val">{selectedRepo.size || 0} KB</span>
+                    </div>
+                  </div>
+
+                  {projectAnalysis.languageStats.length > 0 && (
+                    <div>
+                      <span style={{ fontSize: '11px', fontWeight: '800', color: 'var(--text-muted)', display: 'block', marginBottom: '6px' }}>
+                        LANGUAGES
+                      </span>
+                      <div className="gh-lang-chips">
+                        {projectAnalysis.languageStats.map((lang) => (
+                          <span key={lang.name} className="gh-lang-ratio-chip">
+                            <span className="gh-lang-dot" style={{ backgroundColor: lang.color }} />
+                            <span>{lang.name}</span>
+                            <span style={{ color: 'var(--text-muted)' }}>{lang.percent}%</span>
+                          </span>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+
+                  {projectAnalysis.detectedStack.length > 0 && (
+                    <div>
+                      <span style={{ fontSize: '11px', fontWeight: '800', color: 'var(--text-muted)', display: 'block', marginBottom: '6px' }}>
+                        DETECTED STACK & FRAMEWORKS
+                      </span>
+                      <div className="gh-lang-chips">
+                        {projectAnalysis.detectedStack.map((item) => (
+                          <span key={item} className="minimal-topic-chip" style={{ fontSize: '11px', padding: '4px 10px' }}>
+                            {item}
+                          </span>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+
+                  {projectAnalysis.keyFiles.length > 0 && (
+                    <div>
+                      <span style={{ fontSize: '11px', fontWeight: '800', color: 'var(--text-muted)', display: 'block', marginBottom: '6px' }}>
+                        KEY ARCHITECTURE FILES (CLICK TO OPEN CODE)
+                      </span>
+                      <div className="gh-quick-files-row">
+                        {projectAnalysis.keyFiles.map((filePath) => (
+                          <button
+                            key={filePath}
+                            type="button"
+                            className="gh-quick-file-btn"
+                            onClick={() => handleReadFile(filePath, true)}
+                            title={`Inspect ${filePath}`}
+                          >
+                            <FileCode2 size={12} color="var(--primary)" />
+                            <span>{filePath}</span>
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+                </div>
+
+                {projectAnalysis.readmeSummary && (
+                  <div className="card-panel gh-section-card">
+                    <div className="gh-section-title-row">
+                      <span className="gh-section-title">
+                        <FileText size={15} color="var(--teal)" />
+                        <span>README Highlights</span>
+                      </span>
+                      <button
+                        type="button"
+                        className="btn-text-link"
+                        style={{ fontSize: '11px' }}
+                        onClick={() => handleReadFile('README.md', true)}
+                      >
+                        Read Full File
+                      </button>
+                    </div>
+                    <div className="gh-readme-preview">{projectAnalysis.readmeSummary}</div>
+                  </div>
+                )}
+              </div>
+
+              {/* RIGHT: Important Topics to Study from This Project */}
+              <div className="gh-topics-column">
+                <div className="card-panel gh-section-card">
+                  <div className="gh-section-title-row">
+                    <span className="gh-section-title">
+                      <Sparkles size={15} color="var(--primary)" />
+                      <span>Important Topics to Study</span>
+                    </span>
+                    <span className="minimal-safety-tag">
+                      {studiedCount} / {allStudyTopics.length} Reviewed
+                    </span>
+                  </div>
+
+                  <p style={{ fontSize: '12px', color: 'var(--text-muted)', lineHeight: '1.5' }}>
+                    Key engineering concepts derived from {selectedRepo.name}. Mark topics reviewed or save any concept straight to Courses.
+                  </p>
+
+                  <div className="gh-topics-list">
+                    {allStudyTopics.map((topic) => {
+                      const isDone = activeRepoStudy.completedIds.includes(topic.id);
+                      const wasJustSaved = savedTopicId === topic.id;
+
+                      return (
+                        <div key={topic.id} className={`gh-study-topic-card ${isDone ? 'studied' : ''}`}>
+                          <button
+                            type="button"
+                            className="gh-topic-check-btn"
+                            onClick={() => {
+                              updateRepoStudy(selectedRepo.id, (curr) => {
+                                const exists = curr.completedIds.includes(topic.id);
+                                return {
+                                  ...curr,
+                                  completedIds: exists
+                                    ? curr.completedIds.filter((x) => x !== topic.id)
+                                    : [...curr.completedIds, topic.id]
+                                };
+                              });
+                            }}
+                            title={isDone ? 'Mark as Unstudied' : 'Mark Topic Reviewed'}
+                          >
+                            <Check size={12} strokeWidth={3} />
+                          </button>
+
+                          <div className="gh-topic-body">
+                            <div className="gh-topic-title-line">
+                              <span className="gh-topic-name">{topic.title}</span>
+                              <span className="gh-topic-layer-tag">{topic.layer}</span>
+                            </div>
+                            <p className="gh-topic-reason">{topic.reason}</p>
+
+                            <div style={{ display: 'flex', gap: '6px', marginTop: '4px', flexWrap: 'wrap' }}>
+                              {topic.relatedFile && (
+                                <button
+                                  type="button"
+                                  className="gh-topic-save-btn"
+                                  onClick={() => handleReadFile(topic.relatedFile, true)}
+                                  title={`Open ${topic.relatedFile}`}
+                                >
+                                  <FileCode2 size={11} />
+                                  <span>{topic.relatedFile}</span>
+                                </button>
+                              )}
+
+                              {onAddCourse && (
+                                <button
+                                  type="button"
+                                  className="gh-topic-save-btn"
+                                  onClick={() => handleSaveTopicToCourses(topic)}
+                                  title="Save this study topic to Courses & Study Material"
+                                >
+                                  {wasJustSaved ? (
+                                    <>
+                                      <Check size={11} color="var(--sage)" />
+                                      <span>Added to Courses</span>
+                                    </>
+                                  ) : (
+                                    <>
+                                      <BookmarkPlus size={11} />
+                                      <span>Save to Courses</span>
+                                    </>
+                                  )}
+                                </button>
+                              )}
+
+                              {topic.isCustom && (
+                                <button
+                                  type="button"
+                                  className="gh-topic-save-btn"
+                                  onClick={() => {
+                                    updateRepoStudy(selectedRepo.id, (curr) => ({
+                                      ...curr,
+                                      customTopics: (curr.customTopics || []).filter((t) => t.id !== topic.id),
+                                      completedIds: (curr.completedIds || []).filter((id) => id !== topic.id)
+                                    }));
+                                  }}
+                                  title="Remove custom topic"
+                                >
+                                  <Trash2 size={11} color="var(--danger)" />
+                                </button>
+                              )}
+                            </div>
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+
+                  {/* Add Personal Study Topic for This Project */}
+                  <form onSubmit={handleAddCustomStudyTopic} className="gh-topic-add-form">
+                    <input
+                      type="text"
+                      placeholder="Add study topic (e.g. JWT Refresh Flow)"
+                      value={customTopicTitle}
+                      onChange={(e) => setCustomTopicTitle(e.target.value)}
+                      className="form-input"
+                      style={{ flex: 1, minWidth: '160px', padding: '7px 11px', fontSize: '12px' }}
+                    />
+                    <input
+                      type="text"
+                      placeholder="Note / focus area (optional)"
+                      value={customTopicNote}
+                      onChange={(e) => setCustomTopicNote(e.target.value)}
+                      className="form-input"
+                      style={{ flex: 1.2, minWidth: '160px', padding: '7px 11px', fontSize: '12px' }}
+                    />
+                    <button
+                      type="submit"
+                      className="btn-primary"
+                      style={{ padding: '7px 14px', fontSize: '12px', display: 'inline-flex', alignItems: 'center', gap: '4px' }}
+                    >
+                      <Plus size={13} />
+                      <span>Add Topic</span>
+                    </button>
+                  </form>
+                </div>
+              </div>
+            </div>
+          ) : (
+            /* Spacious 2-Pane Source Code Explorer (When Code Tab is Selected) */
+            <div className="card-panel gh-reader-panel">
+              <div className="gh-split-viewer">
+                <div className="gh-file-tree-pane">
+                  <div className="minimal-search-box" style={{ width: '100%', marginBottom: '8px' }}>
+                    <Search size={12} color="var(--text-muted)" />
+                    <input
+                      type="text"
+                      placeholder="Filter files..."
+                      value={fileSearch}
+                      onChange={(e) => setFileSearch(e.target.value)}
+                      className="minimal-search-input"
+                      style={{ width: '100%', fontSize: '11.5px' }}
+                    />
+                  </div>
+
+                  <div className="gh-tree-scroll">
+                    {fileSearch.trim() ? (
+                      treeItems
+                        .filter((t) => t.type === 'blob' && t.path.toLowerCase().includes(fileSearch.trim().toLowerCase()))
+                        .slice(0, 60)
+                        .map((item) => (
+                          <button
+                            key={item.path}
+                            type="button"
+                            onClick={() => handleReadFile(item.path)}
+                            className={`gh-tree-row ${activeFile?.path === item.path ? 'active' : ''}`}
+                            title={item.path}
+                          >
+                            <FileCode2 size={13} />
+                            <span className="gh-tree-name">{item.path}</span>
+                          </button>
+                        ))
+                    ) : (
+                      nestedTree.map((node) => (
+                        <FileTreeNode
+                          key={node.path}
+                          node={node}
+                          depth={0}
+                          expandedDirs={expandedDirs}
+                          onToggleDir={(dirPath) =>
+                            setExpandedDirs((prev) => ({ ...prev, [dirPath]: !prev[dirPath] }))
+                          }
+                          activeFilePath={activeFile?.path}
+                          onSelectFile={(p) => handleReadFile(p)}
+                        />
+                      ))
+                    )}
+                  </div>
+                </div>
+
+                <div className="gh-code-pane">
+                  {isLoadingFile ? (
+                    <div style={{ padding: '40px', textAlign: 'center', fontSize: '12px', color: 'var(--text-muted)' }}>
+                      Reading file from GitHub...
+                    </div>
+                  ) : !activeFile ? (
+                    <div style={{ padding: '40px', textAlign: 'center', fontSize: '12px', color: 'var(--text-muted)' }}>
+                      <FileText size={28} color="var(--text-muted)" style={{ margin: '0 auto 8px' }} />
+                      <span>Click any file in the tree to read its code</span>
+                    </div>
+                  ) : (
+                    <>
+                      <div className="gh-code-header">
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '8px', minWidth: 0 }}>
+                          <span className="gh-code-path" title={activeFile.path}>
+                            {activeFile.path}
+                          </span>
+                          {!activeFile.isBinary && (
+                            <span className="minimal-topic-chip" style={{ fontSize: '10px', flexShrink: 0, background: 'var(--pill-green-bg)', color: 'var(--pill-green-text)' }}>
+                              {codeLines.length} lines
+                            </span>
+                          )}
+                          <span className="minimal-topic-chip" style={{ fontSize: '10px', flexShrink: 0 }}>
+                            {Math.max(1, Math.round((activeFile.size || 0) / 1024))} KB
+                          </span>
+                        </div>
+
+                        <div style={{ display: 'flex', gap: '6px', flexShrink: 0 }}>
+                          {!activeFile.isBinary && (
+                            <button
+                              type="button"
+                              className="btn-secondary"
+                              onClick={handleCopyCode}
+                              style={{ padding: '4px 10px', fontSize: '11px', display: 'inline-flex', alignItems: 'center', gap: '4px' }}
+                            >
+                              {copiedCode ? <Check size={12} color="var(--sage)" /> : <Copy size={12} />}
+                              <span>{copiedCode ? 'Copied' : 'Copy'}</span>
+                            </button>
+                          )}
+                          {activeFile.htmlUrl && (
+                            <a
+                              href={activeFile.htmlUrl}
+                              target="_blank"
+                              rel="noreferrer"
+                              className="icon-arrow-btn"
+                              title="View File on GitHub"
+                            >
+                              <ExternalLink size={12} />
+                            </a>
+                          )}
+                        </div>
+                      </div>
+
+                      {activeFile.isBinary ? (
+                        <div style={{ padding: '24px', textAlign: 'center' }}>
+                          {/\.(png|jpe?g|gif|webp|svg)$/i.test(activeFile.name) && activeFile.downloadUrl ? (
+                            <img
+                              src={activeFile.downloadUrl}
+                              alt={activeFile.name}
+                              style={{ maxWidth: '100%', maxHeight: '360px', borderRadius: '8px' }}
+                            />
+                          ) : (
+                            <p style={{ fontSize: '12px', color: 'var(--text-muted)' }}>
+                              Binary file ({activeFile.name}). Open on GitHub to download.
+                            </p>
+                          )}
+                        </div>
+                      ) : (
+                        <div className="gh-code-scroll">
+                          <table className="gh-code-table">
+                            <tbody>
+                              {codeLines.map((line, i) => (
+                                <tr key={i}>
+                                  <td className="gh-line-num">{i + 1}</td>
+                                  <td className="gh-line-code">{line}</td>
+                                </tr>
+                              ))}
+                            </tbody>
+                          </table>
+                        </div>
+                      )}
+                    </>
+                  )}
+                </div>
+              </div>
+            </div>
+          )}
         </div>
       )}
     </div>

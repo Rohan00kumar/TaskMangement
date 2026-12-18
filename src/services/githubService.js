@@ -139,6 +139,17 @@ export async function fetchGithubRepos(username, token = '', skipCache = false) 
 }
 
 /**
+ * Fetch language byte breakdown for a repository
+ */
+export async function fetchRepoLanguages(owner, repo, token = '') {
+  const data = await githubFetch(
+    `${GITHUB_API_BASE}/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}/languages`,
+    token
+  );
+  return data && typeof data === 'object' ? data : {};
+}
+
+/**
  * Fetch flat recursive file tree for a repository branch
  */
 export async function fetchRepoTree(owner, repo, branch = 'main', token = '') {

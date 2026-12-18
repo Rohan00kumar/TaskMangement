@@ -216,7 +216,7 @@ export default function CalendarCard({
               onClick={() => onViewExam && onViewExam(ev.exam)}
             >
               <div style={{ minWidth: 0 }}>
-                <span style={{ fontSize: '10px', fontWeight: '800', color: ev.type === 'exam' ? 'var(--primary)' : '#C23B60', display: 'block' }}>
+                <span style={{ fontSize: '10px', fontWeight: '800', color: ev.type === 'exam' ? 'var(--primary)' : 'var(--amber)', display: 'block' }}>
                   {ev.type === 'exam' ? 'EXAM DATE' : 'REGISTRATION DEADLINE'}
                 </span>
                 <span style={{ fontSize: '12px', fontWeight: '700', color: 'var(--text-dark)', display: 'block', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
