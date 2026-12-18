@@ -17,7 +17,10 @@ import {
   Users,
   BookMarked,
   LogOut,
-  AlertCircle
+  AlertCircle,
+  Lock,
+  Globe,
+  BookmarkPlus
 } from 'lucide-react';
 import {
   fetchGithubProfile,
@@ -124,9 +127,10 @@ export default function GithubView({
   githubConfig,
   onSaveGithubConfig,
   onDisconnectGithub,
+  onBookmarkRepo,
   globalSearch = ''
 }) {
-  const [usernameInput, setUsernameInput] = useState(githubConfig?.username || '');
+  const [usernameInput, setUsernameInput] = useState(githubConfig?.username || 'Rohan00kumar');
   const [tokenInput, setTokenInput] = useState(githubConfig?.token || '');
   const [showTokenField, setShowTokenField] = useState(false);
 
@@ -137,6 +141,8 @@ export default function GithubView({
 
   const [repoSearch, setRepoSearch] = useState('');
   const [languageFilter, setLanguageFilter] = useState('All');
+  const [visibilityFilter, setVisibilityFilter] = useState('all'); // 'all' | 'public' | 'private'
+  const [bookmarkedRepoId, setBookmarkedRepoId] = useState(null);
 
   // Active Repository & Code Reader State
   const [selectedRepo, setSelectedRepo] = useState(null);
@@ -307,13 +313,19 @@ export default function GithubView({
     const q = (repoSearch || globalSearch || '').trim().toLowerCase();
     return repos.filter((r) => {
       const matchLang = languageFilter === 'All' || r.language === languageFilter;
+      const matchVis =
+        visibilityFilter === 'all'
+          ? true
+          : visibilityFilter === 'private'
+          ? Boolean(r.private)
+          : !r.private;
       const matchQ =
         !q ||
         r.name.toLowerCase().includes(q) ||
         (r.description || '').toLowerCase().includes(q);
-      return matchLang && matchQ;
+      return matchLang && matchVis && matchQ;
     });
-  }, [repos, repoSearch, globalSearch, languageFilter]);
+  }, [repos, repoSearch, globalSearch, languageFilter, visibilityFilter]);
 
   const nestedTree = useMemo(() => {
     if (!treeItems.length) return [];
@@ -434,6 +446,16 @@ export default function GithubView({
             <button
               type="button"
               className="btn-secondary"
+              onClick={() => setShowTokenField(!showTokenField)}
+              style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', padding: '7px 12px' }}
+              title="Add GitHub Personal Access Token to unlock private repositories"
+            >
+              <KeyRound size={13} color={tokenInput ? '#20C978' : 'var(--primary)'} />
+              <span>{tokenInput ? 'Private Token Active' : 'Private Repos Token'}</span>
+            </button>
+            <button
+              type="button"
+              className="btn-secondary"
               onClick={handleRefresh}
               disabled={isConnecting}
               style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', padding: '7px 14px' }}
@@ -452,6 +474,31 @@ export default function GithubView({
             </button>
           </div>
         </div>
+      )}
+
+      {profile && showTokenField && (
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            clearGithubCache();
+            loadGithubWorkspace(profile.login, tokenInput, true);
+            setShowTokenField(false);
+          }}
+          className="card-panel gh-connect-form"
+          style={{ padding: '14px 18px' }}
+        >
+          <input
+            type="password"
+            placeholder="Paste GitHub Personal Access Token (repo scope) to unlock private repositories..."
+            value={tokenInput}
+            onChange={(e) => setTokenInput(e.target.value)}
+            className="form-input"
+            style={{ flex: 1, minWidth: '220px' }}
+          />
+          <button type="submit" className="btn-primary" style={{ padding: '8px 16px' }}>
+            Sync Public & Private Repos
+          </button>
+        </form>
       )}
 
       {profile && errorMsg && (
@@ -485,18 +532,31 @@ export default function GithubView({
                 />
               </div>
 
-              <select
-                value={languageFilter}
-                onChange={(e) => setLanguageFilter(e.target.value)}
-                className="form-select"
-                style={{ padding: '6px 10px', fontSize: '11.5px' }}
-              >
-                {languages.map((lang) => (
-                  <option key={lang} value={lang}>
-                    Language: {lang}
-                  </option>
-                ))}
-              </select>
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '6px' }}>
+                <select
+                  value={languageFilter}
+                  onChange={(e) => setLanguageFilter(e.target.value)}
+                  className="form-select"
+                  style={{ padding: '6px 8px', fontSize: '11px' }}
+                >
+                  {languages.map((lang) => (
+                    <option key={lang} value={lang}>
+                      {lang === 'All' ? 'All Langs' : lang}
+                    </option>
+                  ))}
+                </select>
+
+                <select
+                  value={visibilityFilter}
+                  onChange={(e) => setVisibilityFilter(e.target.value)}
+                  className="form-select"
+                  style={{ padding: '6px 8px', fontSize: '11px' }}
+                >
+                  <option value="all">All Repos</option>
+                  <option value="public">Public</option>
+                  <option value="private">Private</option>
+                </select>
+              </div>
             </div>
 
             <div className="gh-repo-list">
@@ -511,11 +571,18 @@ export default function GithubView({
                   >
                     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', width: '100%', gap: '6px' }}>
                       <span className="gh-repo-name">{repo.name}</span>
-                      {repo.stargazers_count > 0 && (
-                        <span className="gh-star-pill">
-                          <Star size={10} /> {repo.stargazers_count}
-                        </span>
-                      )}
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '5px', flexShrink: 0 }}>
+                        {repo.private ? (
+                          <Lock size={11} color="#FF754C" title="Private Repository" />
+                        ) : (
+                          <Globe size={11} color="var(--text-muted)" title="Public Repository" />
+                        )}
+                        {repo.stargazers_count > 0 && (
+                          <span className="gh-star-pill">
+                            <Star size={10} /> {repo.stargazers_count}
+                          </span>
+                        )}
+                      </div>
                     </div>
                     {repo.description && (
                       <span className="gh-repo-desc">{repo.description}</span>
@@ -559,16 +626,42 @@ export default function GithubView({
                       <GitBranch size={11} /> {selectedRepo.default_branch}
                     </span>
                   </div>
-                  <a
-                    href={selectedRepo.html_url}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="btn-secondary"
-                    style={{ padding: '5px 10px', fontSize: '11px', textDecoration: 'none', display: 'inline-flex', alignItems: 'center', gap: '4px' }}
-                  >
-                    <span>Open Repo</span>
-                    <ExternalLink size={11} />
-                  </a>
+                  <div style={{ display: 'flex', gap: '8px', alignItems: 'center', flexWrap: 'wrap' }}>
+                    {onBookmarkRepo && (
+                      <button
+                        type="button"
+                        className="btn-secondary"
+                        style={{ padding: '5px 10px', fontSize: '11px', display: 'inline-flex', alignItems: 'center', gap: '4px' }}
+                        onClick={() => {
+                          onBookmarkRepo(selectedRepo);
+                          setBookmarkedRepoId(selectedRepo.id);
+                          setTimeout(() => setBookmarkedRepoId(null), 2000);
+                        }}
+                      >
+                        {bookmarkedRepoId === selectedRepo.id ? (
+                          <>
+                            <Check size={11} color="#20C978" />
+                            <span>Saved to Courses</span>
+                          </>
+                        ) : (
+                          <>
+                            <BookmarkPlus size={11} />
+                            <span>Save to Resources</span>
+                          </>
+                        )}
+                      </button>
+                    )}
+                    <a
+                      href={selectedRepo.html_url}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="btn-secondary"
+                      style={{ padding: '5px 10px', fontSize: '11px', textDecoration: 'none', display: 'inline-flex', alignItems: 'center', gap: '4px' }}
+                    >
+                      <span>Open Repo</span>
+                      <ExternalLink size={11} />
+                    </a>
+                  </div>
                 </div>
 
                 {/* Split Tree & Code Content */}

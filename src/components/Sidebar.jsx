@@ -179,6 +179,33 @@ export default function Sidebar({
           </div>
         </div>
       </aside>
+
+      {/* Mobile Bottom Navigation Bar (Visible <= 860px) */}
+      <nav className="mobile-bottom-nav" aria-label="Mobile navigation">
+        {navItems.map((item) => {
+          const Icon = item.icon;
+          const isActive = activeTab === item.id;
+          return (
+            <button
+              key={item.id}
+              type="button"
+              className={`mobile-nav-btn ${isActive ? 'active' : ''}`}
+              onClick={() => setActiveTab(item.id)}
+            >
+              <Icon size={18} />
+              <span>{item.id === 'github' ? 'GitHub' : item.label}</span>
+            </button>
+          );
+        })}
+        <button
+          type="button"
+          className={`mobile-nav-btn ${activeTab === 'settings' ? 'active' : ''}`}
+          onClick={() => setActiveTab('settings')}
+        >
+          <Settings size={18} />
+          <span>Settings</span>
+        </button>
+      </nav>
     </>
   );
 }

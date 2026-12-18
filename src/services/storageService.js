@@ -1,62 +1,46 @@
-// Versioned Persistent Workspace Storage Service (Client-Side Store Engine)
-// Ensures atomic localStorage persistence, schema validation, and zero dummy data pollution.
+// Versioned Persistent Workspace Storage Service
+// Loads Rohan's personal workspace seed on first visit and persists every change atomically in localStorage.
+import { PERSONAL_SEED } from '../data/personalSeed';
 
-export const STORAGE_KEY = 'pathflow_workspace_v6';
+export const STORAGE_KEY = 'pathflow_workspace_v7';
 export const THEME_KEY = 'pathflow_theme_mode';
 
-export const DEFAULT_WORKSPACE = {
-  version: 6,
-  user: {
-    name: 'Workspace',
-    role: 'Exam & Course Tracker',
-    brandName: 'PathFlow'
-  },
-  github: {
-    username: '',
-    token: '',
-    profile: null,
-    lastSynced: null
-  },
-  exams: [],
-  courses: [],
-  milestones: []
-};
+function cloneSeed() {
+  return JSON.parse(JSON.stringify(PERSONAL_SEED));
+}
 
 export function sanitizeWorkspace(raw) {
-  if (!raw || typeof raw !== 'object') return { ...DEFAULT_WORKSPACE };
+  if (!raw || typeof raw !== 'object') return cloneSeed();
 
   return {
-    version: 6,
+    version: 7,
     user: {
-      name: typeof raw.user?.name === 'string' && raw.user.name.trim() ? raw.user.name : DEFAULT_WORKSPACE.user.name,
-      role: typeof raw.user?.role === 'string' && raw.user.role.trim() ? raw.user.role : DEFAULT_WORKSPACE.user.role,
-      brandName: typeof raw.user?.brandName === 'string' && raw.user.brandName.trim() ? raw.user.brandName : DEFAULT_WORKSPACE.user.brandName
+      name: typeof raw.user?.name === 'string' && raw.user.name.trim() ? raw.user.name : PERSONAL_SEED.user.name,
+      role: typeof raw.user?.role === 'string' && raw.user.role.trim() ? raw.user.role : PERSONAL_SEED.user.role,
+      brandName: typeof raw.user?.brandName === 'string' && raw.user.brandName.trim() ? raw.user.brandName : PERSONAL_SEED.user.brandName
     },
     github: {
-      username: typeof raw.github?.username === 'string' ? raw.github.username : '',
+      username: typeof raw.github?.username === 'string' ? raw.github.username : PERSONAL_SEED.github.username,
       token: typeof raw.github?.token === 'string' ? raw.github.token : '',
-      profile: raw.github?.profile || null,
+      profile: raw.github?.profile || PERSONAL_SEED.github.profile,
       lastSynced: raw.github?.lastSynced || null
     },
-    exams: Array.isArray(raw.exams) ? raw.exams : [],
-    courses: Array.isArray(raw.courses) ? raw.courses : [],
+    exams: Array.isArray(raw.exams) ? raw.exams : PERSONAL_SEED.exams,
+    courses: Array.isArray(raw.courses) ? raw.courses : PERSONAL_SEED.courses,
     milestones: Array.isArray(raw.milestones)
       ? raw.milestones
-      : Array.isArray(raw.upcomingTimeline)
-      ? raw.upcomingTimeline
-      : []
+      : PERSONAL_SEED.milestones
   };
 }
 
 export function loadWorkspace() {
   try {
     const saved = localStorage.getItem(STORAGE_KEY);
-    if (!saved) return { ...DEFAULT_WORKSPACE };
-    const parsed = JSON.parse(saved);
-    return sanitizeWorkspace(parsed);
+    if (!saved) return cloneSeed();
+    return sanitizeWorkspace(JSON.parse(saved));
   } catch (err) {
-    console.warn('Workspace load failed, initializing clean state:', err);
-    return { ...DEFAULT_WORKSPACE };
+    console.warn('Workspace load failed, loading personal seed:', err);
+    return cloneSeed();
   }
 }
 
@@ -77,7 +61,7 @@ export function clearWorkspace() {
   } catch (err) {
     console.error('Failed to clear workspace:', err);
   }
-  return { ...DEFAULT_WORKSPACE };
+  return cloneSeed();
 }
 
 export function loadTheme() {

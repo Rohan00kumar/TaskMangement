@@ -101,15 +101,38 @@ export async function fetchGithubProfile(username, token = '', skipCache = false
 }
 
 /**
- * Fetch Repositories for user (uses authenticated /user/repos if token matches or public user repos)
+ * Fetch Repositories for user.
+ * When a Personal Access Token is supplied, calls /user/repos?visibility=all so PRIVATE repositories are included.
+ * Otherwise fetches public repositories for the specified username.
  */
 export async function fetchGithubRepos(username, token = '', skipCache = false) {
   const cleanUser = (username || '').trim().replace(/^@/, '');
+  const cleanToken = (token || '').trim();
+
+  if (cleanToken) {
+    try {
+      const authRepos = await githubFetch(
+        `${GITHUB_API_BASE}/user/repos?visibility=all&affiliation=owner,collaborator&sort=updated&per_page=100`,
+        cleanToken,
+        skipCache
+      );
+      if (Array.isArray(authRepos)) {
+        if (!cleanUser) return authRepos;
+        const ownedOrMatch = authRepos.filter(
+          (r) => (r.owner?.login || '').toLowerCase() === cleanUser.toLowerCase()
+        );
+        return ownedOrMatch.length > 0 ? ownedOrMatch : authRepos;
+      }
+    } catch (err) {
+      if (!cleanUser) throw err;
+    }
+  }
+
   if (!cleanUser) throw new Error('Please enter a GitHub username.');
 
   const repos = await githubFetch(
     `${GITHUB_API_BASE}/users/${encodeURIComponent(cleanUser)}/repos?sort=updated&per_page=100`,
-    token,
+    cleanToken,
     skipCache
   );
   return Array.isArray(repos) ? repos : [];

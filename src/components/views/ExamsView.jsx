@@ -6,20 +6,15 @@ import {
   ExternalLink,
   Plus,
   Trash2,
-  RefreshCw,
-  Radio,
   FileText,
   Layers,
   LayoutGrid,
   Table as TableIcon,
   CheckCircle2,
-  Check,
   Building2,
-  Briefcase,
   Compass,
   Cpu,
   Search,
-  Video,
   Monitor,
   HelpCircle,
   AlertTriangle,
@@ -27,7 +22,6 @@ import {
   Circle
 } from 'lucide-react';
 import ExamDetailModal from '../modals/ExamDetailModal';
-import { fetchLiveUpcomingExams } from '../../services/liveExamsService';
 import {
   getDaysDiff,
   getLiveCountdown,
@@ -43,17 +37,16 @@ export default function ExamsView({
   onOpenManageSubjects,
   onUpdateExamSubjects,
   onToggleRegistration,
-  onDeleteExam,
-  onImportLiveExam
+  onDeleteExam
 }) {
   const [selectedCategory, setSelectedCategory] = useState('All');
   const [regStatusFilter, setRegStatusFilter] = useState('all'); // 'all' | 'open' | 'applied' | 'pending'
   const [searchQuery, setSearchQuery] = useState('');
-  const [upcomingOnly, setUpcomingOnly] = useState(true);
+  const [upcomingOnly, setUpcomingOnly] = useState(false); // Show all target exams by default (including UGC NET, AAI ATC, SEBI/IBPS/IB)
   const [viewMode, setViewMode] = useState('grid');
   const [selectedExamDetailId, setSelectedExamDetailId] = useState(null);
 
-  // Real-time ticking clock (updates every 1s for live countdown precision)
+  // Real-time ticking clock for accurate countdowns
   const [nowMs, setNowMs] = useState(() => Date.now());
   useEffect(() => {
     const timer = setInterval(() => setNowMs(Date.now()), 1000);
@@ -61,32 +54,8 @@ export default function ExamsView({
   }, []);
 
   const selectedExamDetail = exams.find((e) => e.id === selectedExamDetailId) || null;
-
-  // Real-time Live API State
-  const [liveFeed, setLiveFeed] = useState([]);
-  const [isSyncing, setIsSyncing] = useState(false);
-  const [lastSyncedTime, setLastSyncedTime] = useState('Just now');
-
-  useEffect(() => {
-    loadLiveFeeds();
-  }, []);
-
-  const loadLiveFeeds = async () => {
-    setIsSyncing(true);
-    try {
-      const items = await fetchLiveUpcomingExams();
-      setLiveFeed(items);
-      setLastSyncedTime(new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' }));
-    } catch (err) {
-      console.warn('Live feed sync error:', err);
-    } finally {
-      setIsSyncing(false);
-    }
-  };
-
   const effectiveQuery = (searchQuery || globalSearch || '').trim().toLowerCase();
 
-  // Filtered Target Exams with real-time registration & schedule filters
   const filteredExams = exams.filter((exam) => {
     const matchesCat = selectedCategory === 'All' ? true : exam.category === selectedCategory;
     const matchesSearch =
@@ -114,20 +83,11 @@ export default function ExamsView({
     return matchesCat && matchesSearch;
   });
 
-  const filteredLiveFeed = liveFeed.filter((item) => {
-    if (!effectiveQuery) return true;
-    return (
-      (item.title || '').toLowerCase().includes(effectiveQuery) ||
-      (item.organization || '').toLowerCase().includes(effectiveQuery) ||
-      (item.category || '').toLowerCase().includes(effectiveQuery)
-    );
-  });
-
   const psuCount = exams.filter((e) => e.category === 'PSU').length;
   const techCount = exams.filter((e) => e.category === 'Technical').length;
   const govtCount = exams.filter((e) => e.category === 'Non Technical').length;
-  const offcampusCount = exams.filter((e) => e.category === 'Offcampus').length;
 
+  const appliedCount = exams.filter((e) => e.registrationCompleted).length;
   const liveClockStr = new Date(nowMs).toLocaleTimeString([], {
     hour: '2-digit',
     minute: '2-digit',
@@ -136,31 +96,20 @@ export default function ExamsView({
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '18px' }}>
-      {/* Clean Real-Time Header & Live Radar Control */}
+      {/* Clean Personal Header */}
       <div className="exam-topbar-hero">
         <div className="exam-topbar-left">
           <div className="radar-status-indicator">
             <span className="radar-pulse-dot" />
-            <span style={{ fontSize: '11.5px', fontWeight: '800', color: '#20C978', letterSpacing: '0.4px' }}>
-              REAL-TIME MONITOR
+            <span style={{ fontSize: '11.5px', fontWeight: '800', color: 'var(--primary)', letterSpacing: '0.4px' }}>
+              {appliedCount}/{exams.length} REGISTRATIONS COMPLETED
             </span>
             <span className="live-clock-chip">{liveClockStr}</span>
           </div>
-          <h2 className="view-main-title" style={{ marginTop: '4px' }}>Exams & Applications</h2>
+          <h2 className="view-main-title" style={{ marginTop: '4px' }}>Target Exams</h2>
         </div>
 
         <div className="exam-topbar-actions">
-          <button
-            type="button"
-            className="btn-sync-live"
-            onClick={loadLiveFeeds}
-            disabled={isSyncing}
-            title={`Last synced at ${lastSyncedTime}`}
-          >
-            <RefreshCw size={13} className={isSyncing ? 'spin-anim' : ''} />
-            <span>{isSyncing ? 'Syncing...' : `Sync Live (${lastSyncedTime})`}</span>
-          </button>
-
           <button
             type="button"
             className="btn-primary"
@@ -177,12 +126,10 @@ export default function ExamsView({
       <div className="category-control-bar">
         <div className="category-pills-row">
           {[
-            { id: 'All', label: 'All', count: exams.length },
+            { id: 'All', label: 'All Exams', count: exams.length },
             { id: 'Technical', label: 'Technical', icon: Cpu, count: techCount },
             { id: 'Non Technical', label: 'Non-Technical', icon: Compass, count: govtCount },
-            { id: 'PSU', label: 'PSU', icon: Building2, count: psuCount },
-            { id: 'Offcampus', label: 'Offcampus', icon: Briefcase, count: offcampusCount },
-            { id: 'Live', label: 'Live Stream', icon: Radio, count: liveFeed.length, isLive: true }
+            { id: 'PSU', label: 'PSU', icon: Building2, count: psuCount }
           ].map((cat) => {
             const Icon = cat.icon;
             const isSel = selectedCategory === cat.id;
@@ -190,7 +137,7 @@ export default function ExamsView({
               <button
                 key={cat.id}
                 type="button"
-                className={`cat-nav-pill ${isSel ? 'active' : ''} ${cat.isLive ? 'live-tab' : ''}`}
+                className={`cat-nav-pill ${isSel ? 'active' : ''}`}
                 onClick={() => setSelectedCategory(cat.id)}
               >
                 {Icon && <Icon size={14} />}
@@ -202,39 +149,35 @@ export default function ExamsView({
         </div>
 
         <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
-          {selectedCategory !== 'Live' && (
-            <>
-              <select
-                value={regStatusFilter}
-                onChange={(e) => setRegStatusFilter(e.target.value)}
-                className="form-select"
-                style={{ width: 'auto', padding: '6px 12px', fontSize: '11.5px', borderRadius: '18px' }}
-                title="Filter by registration completion status"
-              >
-                <option value="all">All Form Status</option>
-                <option value="open">Form Open Now</option>
-                <option value="applied">Registration Completed</option>
-                <option value="pending">Registration Pending</option>
-              </select>
+          <select
+            value={regStatusFilter}
+            onChange={(e) => setRegStatusFilter(e.target.value)}
+            className="form-select"
+            style={{ width: 'auto', padding: '6px 12px', fontSize: '11.5px', borderRadius: '18px' }}
+            title="Filter by registration status"
+          >
+            <option value="all">All Form Status</option>
+            <option value="open">Form Open Now</option>
+            <option value="applied">Registration Completed</option>
+            <option value="pending">Registration Pending</option>
+          </select>
 
-              <button
-                type="button"
-                className={`cat-nav-pill ${upcomingOnly ? 'active' : ''}`}
-                onClick={() => setUpcomingOnly(!upcomingOnly)}
-                style={{ fontSize: '11.5px', padding: '6px 12px' }}
-                title="Toggle future vs past exams"
-              >
-                <Calendar size={13} />
-                <span>{upcomingOnly ? 'Upcoming Only' : 'All Dates'}</span>
-              </button>
-            </>
-          )}
+          <button
+            type="button"
+            className={`cat-nav-pill ${upcomingOnly ? 'active' : ''}`}
+            onClick={() => setUpcomingOnly(!upcomingOnly)}
+            style={{ fontSize: '11.5px', padding: '6px 12px' }}
+            title="Hide past concluded exams"
+          >
+            <Calendar size={13} />
+            <span>{upcomingOnly ? 'Upcoming Only' : 'All Dates'}</span>
+          </button>
 
           <div className="minimal-search-box">
             <Search size={14} color="var(--text-muted)" />
             <input
               type="text"
-              placeholder="Filter exams..."
+              placeholder="Search exam..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               className="minimal-search-input"
@@ -250,157 +193,29 @@ export default function ExamsView({
             )}
           </div>
 
-          {selectedCategory !== 'Live' && (
-            <div className="view-mode-toggle">
-              <button
-                type="button"
-                className={`mode-btn ${viewMode === 'grid' ? 'active' : ''}`}
-                onClick={() => setViewMode('grid')}
-                title="Grid Cards View"
-              >
-                <LayoutGrid size={15} />
-              </button>
-              <button
-                type="button"
-                className={`mode-btn ${viewMode === 'table' ? 'active' : ''}`}
-                onClick={() => setViewMode('table')}
-                title="Table Matrix View"
-              >
-                <TableIcon size={15} />
-              </button>
-            </div>
-          )}
+          <div className="view-mode-toggle">
+            <button
+              type="button"
+              className={`mode-btn ${viewMode === 'grid' ? 'active' : ''}`}
+              onClick={() => setViewMode('grid')}
+              title="Grid Cards View"
+            >
+              <LayoutGrid size={15} />
+            </button>
+            <button
+              type="button"
+              className={`mode-btn ${viewMode === 'table' ? 'active' : ''}`}
+              onClick={() => setViewMode('table')}
+              title="Table Matrix View"
+            >
+              <TableIcon size={15} />
+            </button>
+          </div>
         </div>
       </div>
 
-      {/* =====================================================================
-          SECTION A: LIVE RADAR STREAM (REAL-TIME OPEN API & CURATED FEEDS)
-          ===================================================================== */}
-      {selectedCategory === 'Live' && (
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
-          <div className="live-feed-banner">
-            <Radio size={18} color="#20C978" />
-            <div style={{ flex: 1 }}>
-              <span style={{ fontWeight: '800', color: 'var(--text-dark)', fontSize: '13px' }}>
-                Live Open-Source Contests & Exam Radar
-              </span>
-              <p style={{ fontSize: '11px', color: 'var(--text-muted)', marginTop: '2px' }}>
-                Click Track Exam to add any live item directly to your workspace.
-              </p>
-            </div>
-          </div>
-
-          <div className="grid-cards">
-            {filteredLiveFeed.map((item) => {
-              const isAlreadyTracked = exams.some(
-                (e) => e.title.toLowerCase() === item.title.toLowerCase()
-              );
-              const regCountdown = getLiveCountdown(item.registrationEnd, nowMs, true);
-              const examCountdown = getLiveCountdown(item.examDate, nowMs, false);
-
-              return (
-                <div key={item.id} className="live-exam-card">
-                  <div className="live-card-top">
-                    <span
-                      className={`badge-tag ${
-                        item.category === 'PSU'
-                          ? 'coral'
-                          : item.category === 'Technical'
-                          ? 'tech'
-                          : item.category === 'Offcampus'
-                          ? 'cyan'
-                          : 'non-tech'
-                      }`}
-                    >
-                      {item.category}
-                    </span>
-                    <span className="live-alert-pill">{item.liveAlert || 'Live Feed'}</span>
-                  </div>
-
-                  <h3 className="exam-title-pro" style={{ marginTop: '4px' }}>
-                    {item.title}
-                  </h3>
-                  <p style={{ fontSize: '11px', color: 'var(--text-muted)' }}>
-                    {item.organization} | {item.examType}
-                  </p>
-
-                  <div className="live-dates-box">
-                    <div>
-                      <span className="live-date-label">REGISTRATION DEADLINE</span>
-                      <span className="live-date-val" style={{ color: '#FF754C' }}>
-                        {formatDisplayDate(item.registrationEnd)}
-                        {regCountdown && !regCountdown.isPast ? ` (${regCountdown.label})` : ''}
-                      </span>
-                    </div>
-                    <div>
-                      <span className="live-date-label">EXAM SCHEDULED</span>
-                      <span className="live-date-val" style={{ color: 'var(--primary)' }}>
-                        {formatDisplayDate(item.examDate)}
-                        {examCountdown && !examCountdown.isPast ? ` (${examCountdown.label})` : ''}
-                      </span>
-                    </div>
-                  </div>
-
-                  <div className="live-pattern-summary">
-                    <span>Pattern: <b>{item.examPattern?.duration || '180m'}</b></span>
-                    <span>Marks: <b>{item.totalMarks}M</b></span>
-                    <span>Cutoff: <b>{item.cutoffMarks}M</b></span>
-                  </div>
-
-                  <div style={{ display: 'flex', gap: '8px', marginTop: '10px', alignItems: 'center' }}>
-                    <button
-                      type="button"
-                      className="btn-primary"
-                      style={{ flex: 1, padding: '7px 12px', fontSize: '12px' }}
-                      onClick={() => onImportLiveExam && onImportLiveExam(item)}
-                      disabled={isAlreadyTracked}
-                    >
-                      {isAlreadyTracked ? (
-                        <span style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '5px' }}>
-                          <Check size={13} /> Tracked
-                        </span>
-                      ) : (
-                        <span style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '5px' }}>
-                          <Plus size={13} /> Track Exam
-                        </span>
-                      )}
-                    </button>
-
-                    {item.youtubeUrl && (
-                      <a
-                        href={item.youtubeUrl}
-                        target="_blank"
-                        rel="noreferrer"
-                        className="icon-arrow-btn"
-                        title="Prep Guide"
-                      >
-                        <Video size={14} color="#FF0000" />
-                      </a>
-                    )}
-
-                    {item.websiteUrl && (
-                      <a
-                        href={item.websiteUrl}
-                        target="_blank"
-                        rel="noreferrer"
-                        className="icon-arrow-btn"
-                        title="Official Portal"
-                      >
-                        <ExternalLink size={14} />
-                      </a>
-                    )}
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-        </div>
-      )}
-
-      {/* =====================================================================
-          SECTION B: DYNAMIC EXAM CARDS (GRID VIEW)
-          ===================================================================== */}
-      {selectedCategory !== 'Live' && viewMode === 'grid' && (
+      {/* GRID VIEW */}
+      {viewMode === 'grid' && (
         <div className="grid-cards">
           {filteredExams.map((exam) => {
             const targetBuffer = (exam.targetMarks || 0) - (exam.cutoffMarks || 0);
@@ -420,24 +235,21 @@ export default function ExamsView({
                 ? 'coral'
                 : exam.category === 'Technical'
                 ? 'tech'
-                : exam.category === 'Offcampus'
-                ? 'cyan'
                 : 'non-tech';
 
             const pattern = exam.examPattern || {
               mode: 'Online CBT',
-              duration: '180 Mins',
+              duration: '120 Mins',
               totalQuestions: '100 Qs',
               negativeMarking: '-0.33 per wrong'
             };
 
             return (
               <div key={exam.id} className={`exam-card-pro accent-${catColorClass}`}>
-                {/* Card Header */}
                 <div className="exam-card-pro-top">
                   <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
                     <span className={`badge-tag ${catColorClass}`}>{exam.category}</span>
-                    <span className="exam-org-tag">{exam.organization || 'Competitive'}</span>
+                    <span className="exam-org-tag">{exam.organization || 'Exam'}</span>
                   </div>
 
                   <div style={{ display: 'flex', gap: '6px', alignItems: 'center' }}>
@@ -473,7 +285,6 @@ export default function ExamsView({
                   </div>
                 </div>
 
-                {/* Title & Interactive Registration Status Toggle */}
                 <div>
                   <h3 className="exam-title-pro">{exam.title}</h3>
                   <div className="reg-status-bar">
@@ -483,37 +294,44 @@ export default function ExamsView({
                       className={`reg-status-toggle ${exam.registrationCompleted ? 'completed' : regState.tone}`}
                       title="Click to toggle Registration Completed / Pending"
                     >
-                      {exam.registrationCompleted ? (
-                        <CheckCircle2 size={13} />
-                      ) : (
-                        <Circle size={13} />
-                      )}
+                      {exam.registrationCompleted ? <CheckCircle2 size={13} /> : <Circle size={13} />}
                       <span>{regState.label}</span>
                     </button>
                     <span className="topic-count-mini">
-                      {completedSubjects}/{subjects.length} Topics Ready
+                      {completedSubjects}/{subjects.length} Topics
                     </span>
                   </div>
                 </div>
 
-                {/* Real-Time Schedule Tiles */}
+                {/* Dates & Real-Time Countdown */}
                 <div className="exam-date-pro-grid">
                   <div className="date-tile">
-                    <span className="date-tile-lbl">REG OPENS</span>
+                    <span className="date-tile-lbl">REG START</span>
                     <span className="date-tile-val">
-                      {formatDisplayDate(exam.registrationStart || exam.regStart)}
+                      {exam.registrationStart ? formatDisplayDate(exam.registrationStart) : 'TBA'}
                     </span>
                   </div>
                   <div className="date-tile">
-                    <span className="date-tile-lbl">REG CLOSES</span>
-                    <span className="date-tile-val" style={{ color: exam.registrationCompleted ? '#20C978' : '#FF754C' }}>
-                      {formatDisplayDate(exam.registrationEnd || exam.regEnd)}
+                    <span className="date-tile-lbl">REG END</span>
+                    <span
+                      className="date-tile-val"
+                      style={{ color: exam.registrationCompleted ? '#20C978' : exam.registrationEnd ? '#FF754C' : 'var(--text-muted)' }}
+                    >
+                      {exam.registrationCompleted
+                        ? `Completed (${formatDisplayDate(exam.registrationEnd)})`
+                        : exam.registrationEnd
+                        ? formatDisplayDate(exam.registrationEnd)
+                        : 'TBA'}
                     </span>
                   </div>
                   <div className="date-tile countdown">
-                    <span className="date-tile-lbl">EXAM COUNTDOWN</span>
+                    <span className="date-tile-lbl">EXAM DATE</span>
                     <span className="date-tile-val target">
-                      {examCountdown ? examCountdown.label : 'Scheduled'}
+                      {exam.examDate
+                        ? examCountdown && !examCountdown.isPast
+                          ? `${formatDisplayDate(exam.examDate)} (${examCountdown.days}d ${examCountdown.hours}h)`
+                          : `${formatDisplayDate(exam.examDate)} (Done)`
+                        : 'TBA'}
                     </span>
                   </div>
                 </div>
@@ -524,7 +342,7 @@ export default function ExamsView({
                     <Monitor size={12} /> {pattern.mode || 'Online CBT'}
                   </span>
                   <span className="pattern-chip">
-                    <Clock size={12} /> {pattern.duration || '180m'}
+                    <Clock size={12} /> {pattern.duration || '120m'}
                   </span>
                   <span className="pattern-chip">
                     <HelpCircle size={12} /> {pattern.totalQuestions || '100 Qs'}
@@ -583,44 +401,33 @@ export default function ExamsView({
             <div className="exam-empty-box">
               <GraduationCap size={40} color="var(--primary)" />
               <h3 style={{ fontSize: '16px', fontWeight: '800', marginTop: '12px' }}>
-                {exams.length === 0 ? 'No exams added yet' : `No matching exams in ${selectedCategory}`}
+                No matching exams found
               </h3>
-              <div style={{ display: 'flex', gap: '10px', marginTop: '16px', flexWrap: 'wrap', justifyContent: 'center' }}>
-                <button
-                  type="button"
-                  className="btn-primary"
-                  onClick={onOpenAddExam}
-                  style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}
-                >
-                  <Plus size={14} />
-                  <span>Add Exam</span>
-                </button>
-                <button
-                  type="button"
-                  className="btn-secondary"
-                  onClick={() => setSelectedCategory('Live')}
-                >
-                  Browse Live Stream
-                </button>
-              </div>
+              <button
+                type="button"
+                className="btn-primary"
+                onClick={onOpenAddExam}
+                style={{ marginTop: '14px', display: 'inline-flex', alignItems: 'center', gap: '6px' }}
+              >
+                <Plus size={14} />
+                <span>Add Exam</span>
+              </button>
             </div>
           )}
         </div>
       )}
 
-      {/* =====================================================================
-          SECTION C: COMPARATIVE MATRIX (TABLE VIEW)
-          ===================================================================== */}
-      {selectedCategory !== 'Live' && viewMode === 'table' && (
+      {/* TABLE MATRIX VIEW */}
+      {viewMode === 'table' && (
         <div className="card-panel" style={{ padding: '0', overflowX: 'auto' }}>
           <table className="exam-matrix-table">
             <thead>
               <tr>
                 <th>Category</th>
-                <th>Exam & Organization</th>
+                <th>Exam</th>
+                <th>Reg Start / End</th>
                 <th>Form Status</th>
-                <th>Reg. Deadline</th>
-                <th>Exam Countdown</th>
+                <th>Exam Date</th>
                 <th>Cutoff / Target</th>
                 <th>Topics</th>
                 <th>Actions</th>
@@ -647,8 +454,6 @@ export default function ExamsView({
                             ? 'coral'
                             : exam.category === 'Technical'
                             ? 'tech'
-                            : exam.category === 'Offcampus'
-                            ? 'cyan'
                             : 'non-tech'
                         }`}
                       >
@@ -661,8 +466,16 @@ export default function ExamsView({
                           {exam.title}
                         </span>
                         <span style={{ fontSize: '10.5px', color: 'var(--text-muted)' }}>
-                          {exam.organization || 'Competitive'}
+                          {exam.organization || 'Exam'}
                         </span>
+                      </div>
+                    </td>
+                    <td>
+                      <span style={{ fontSize: '11.5px', fontWeight: '600', color: 'var(--text-dark)' }}>
+                        {exam.registrationStart ? formatDisplayDate(exam.registrationStart) : 'TBA'}
+                      </span>
+                      <div style={{ fontSize: '10.5px', color: '#FF754C', fontWeight: '700' }}>
+                        End: {exam.registrationEnd ? formatDisplayDate(exam.registrationEnd) : 'TBA'}
                       </div>
                     </td>
                     <td>
@@ -677,15 +490,10 @@ export default function ExamsView({
                       </button>
                     </td>
                     <td>
-                      <span style={{ fontSize: '12px', fontWeight: '700', color: '#FF754C' }}>
-                        {formatDisplayDate(exam.registrationEnd || exam.regEnd)}
-                      </span>
-                    </td>
-                    <td>
                       <span style={{ fontSize: '12px', fontWeight: '800', color: 'var(--primary)' }}>
-                        {formatDisplayDate(exam.examDate)}
+                        {exam.examDate ? formatDisplayDate(exam.examDate) : 'TBA'}
                       </span>
-                      {examCountdown && (
+                      {exam.examDate && examCountdown && (
                         <div style={{ fontSize: '10px', color: 'var(--text-muted)' }}>
                           {examCountdown.label}
                         </div>

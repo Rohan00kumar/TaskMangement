@@ -217,40 +217,35 @@ export default function App() {
     }
   };
 
-  const handleImportLiveExam = (liveItem) => {
-    if ((data.exams || []).some((e) => e.title.toLowerCase() === liveItem.title.toLowerCase())) {
-      return;
-    }
-    const newExam = {
-      id: `exam-live-${Date.now()}`,
-      title: liveItem.title,
-      category: liveItem.category || 'Technical',
-      organization: liveItem.organization || 'Competitive Board',
-      registrationStart: liveItem.registrationStart || new Date().toISOString().slice(0, 10),
-      registrationEnd: liveItem.registrationEnd || '',
-      examDate: liveItem.examDate || '',
-      examPattern: liveItem.examPattern || {
-        mode: 'Online CBT',
-        duration: '180 Mins',
-        totalQuestions: '100 Qs',
-        negativeMarking: '-0.33 per wrong'
-      },
-      cutoffMarks: liveItem.cutoffMarks || 50,
-      targetMarks: liveItem.targetMarks || 75,
-      totalMarks: liveItem.totalMarks || 100,
-      syllabusSummary: liveItem.syllabusSummary || '',
-      websiteUrl: liveItem.websiteUrl || '',
-      youtubeUrl: liveItem.youtubeUrl || '',
-      status: 'registering',
-      registrationCompleted: false,
-      subjects: Array.isArray(liveItem.subjects) ? liveItem.subjects : []
-    };
+  const handleBookmarkGithubRepo = (repo) => {
+    if (!repo) return;
+    if ((data.courses || []).some((c) => c.certificateUrl === repo.html_url)) return;
+
+    const txt = `${repo.name} ${repo.description || ''} ${repo.language || ''}`.toLowerCase();
+    let cat = 'Programming Languages';
+    if (txt.includes('rag') || txt.includes('vector') || txt.includes('retriev')) cat = 'RAG';
+    else if (txt.includes('agent') || txt.includes('mcp') || txt.includes('aichat')) cat = 'MCP & Agentic AI';
+    else if (txt.includes('system') || txt.includes('loadstream') || txt.includes('orch')) cat = 'System Design';
+    else if (txt.includes('ai') || txt.includes('ml') || txt.includes('learning') || txt.includes('vision') || txt.includes('nlp') || txt.includes('sentiment') || txt.includes('detection')) cat = 'AI & ML';
+    else if (txt.includes('exam') || txt.includes('note') || txt.includes('practice')) cat = 'Notes & Material';
 
     commitWorkspace((prev) => ({
       ...prev,
-      exams: [newExam, ...(prev.exams || [])]
+      courses: [
+        {
+          id: `res-gh-${repo.id}`,
+          title: repo.name,
+          category: cat,
+          resourceType: repo.private ? 'Private GitHub Repo' : 'GitHub Repo',
+          platform: `GitHub (${repo.owner?.login || 'Rohan00kumar'})`,
+          instructor: repo.language || 'Repository',
+          status: 'in_progress',
+          certificateUrl: repo.html_url,
+          keyLearnings: repo.description || `Source code repository on branch ${repo.default_branch || 'main'}.`
+        },
+        ...(prev.courses || [])
+      ]
     }));
-    confetti({ particleCount: 65, spread: 60, origin: { y: 0.6 } });
   };
 
   // Courses CRUD Handlers
@@ -410,7 +405,6 @@ export default function App() {
             onUpdateExamSubjects={handleUpdateExamSubjects}
             onToggleRegistration={handleToggleRegistrationStatus}
             onDeleteExam={handleDeleteExam}
-            onImportLiveExam={handleImportLiveExam}
           />
         )}
 
@@ -429,6 +423,7 @@ export default function App() {
             githubConfig={data.github}
             onSaveGithubConfig={handleSaveGithubConfig}
             onDisconnectGithub={handleDisconnectGithub}
+            onBookmarkRepo={handleBookmarkGithubRepo}
             globalSearch={searchTerm}
           />
         )}

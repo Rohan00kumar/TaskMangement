@@ -3192,6 +3192,60 @@ body {
 }
 
 /* =========================================================================
+   AI ROADMAP STRIP & MOBILE BOTTOM NAVIGATION
+   ========================================================================= */
+.roadmap-strip-card {
+  padding: 16px 18px;
+}
+
+.roadmap-levels-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(185px, 1fr));
+  gap: 8px;
+}
+
+.roadmap-level-pill {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 11px;
+  border-radius: 10px;
+  background: var(--bg-card-subtle);
+  border: 1px solid var(--border);
+  text-decoration: none;
+  color: var(--text-dark);
+  font-size: 11.5px;
+  font-weight: 700;
+  transition: all 0.15s ease;
+}
+
+.roadmap-level-pill:hover {
+  border-color: var(--primary);
+  transform: translateY(-1px);
+}
+
+.roadmap-code {
+  font-size: 10px;
+  font-weight: 800;
+  color: var(--primary);
+  background: var(--pill-purple-bg);
+  padding: 2px 6px;
+  border-radius: 6px;
+  flex-shrink: 0;
+}
+
+.roadmap-lvl-title {
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.mobile-bottom-nav {
+  display: none;
+}
+
+/* =========================================================================
    RESPONSIVE AUTO-ADJUSTMENT ACROSS ALL SCREENS
    ========================================================================= */
 @media (max-width: 1100px) {
@@ -3245,6 +3299,40 @@ body {
   }
   .main-wrapper {
     padding: 18px;
+    padding-bottom: 84px;
+    max-width: 100vw;
+    overflow-x: hidden;
+  }
+  .mobile-bottom-nav {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: var(--bg-card);
+    border-top: 1px solid var(--border);
+    padding: 6px 4px env(safe-area-inset-bottom, 6px);
+    z-index: 45;
+    box-shadow: 0 -4px 20px rgba(0, 0, 0, 0.08);
+  }
+  .mobile-nav-btn {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    background: transparent;
+    border: none;
+    color: var(--text-muted);
+    font-size: 10px;
+    font-weight: 700;
+    padding: 6px 2px;
+    cursor: pointer;
+    border-radius: 8px;
+  }
+  .mobile-nav-btn.active {
+    color: var(--primary);
   }
   .top-header {
     flex-wrap: wrap;
@@ -3405,5 +3493,15 @@ body {
   .gh-profile-card {
     flex-direction: column;
     align-items: flex-start;
+  }
+  .roadmap-levels-row {
+    grid-template-columns: 1fr;
+  }
+  .modal-content-card {
+    width: calc(100vw - 20px);
+    max-height: 90vh;
+  }
+  .exam-topbar-hero {
+    padding: 14px;
   }
 }

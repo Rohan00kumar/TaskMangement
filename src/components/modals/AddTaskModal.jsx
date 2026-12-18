@@ -56,11 +56,12 @@ export default function AddTaskModal({
   const [customSubGroup, setCustomSubGroup] = useState('CS Subjects');
   const [customSubWeight, setCustomSubWeight] = useState('15');
 
-  // Course state
+  // Course / Study Resource state
   const [courseTitle, setCourseTitle] = useState('');
-  const [coursePlatform, setCoursePlatform] = useState('Coursera');
+  const [coursePlatform, setCoursePlatform] = useState('AI Engineer Roadmap 2026');
   const [courseInstructor, setCourseInstructor] = useState('');
-  const [courseCategory, setCourseCategory] = useState('Core CS');
+  const [courseCategory, setCourseCategory] = useState('AI & ML');
+  const [courseResourceType, setCourseResourceType] = useState('Study Notes');
   const [courseStatus, setCourseStatus] = useState('in_progress');
   const [courseCertUrl, setCourseCertUrl] = useState('');
   const [courseNotes, setCourseNotes] = useState('');
@@ -119,9 +120,10 @@ export default function AddTaskModal({
       setCustomSubWeight('15');
 
       setCourseTitle('');
-      setCoursePlatform('Coursera');
+      setCoursePlatform('AI Engineer Roadmap 2026');
       setCourseInstructor('');
-      setCourseCategory('Core CS');
+      setCourseCategory('AI & ML');
+      setCourseResourceType('Study Notes');
       setCourseStatus('in_progress');
       setCourseCertUrl('');
       setCourseNotes('');
@@ -348,11 +350,12 @@ export default function AddTaskModal({
       if (!courseTitle.trim()) return;
       if (onAddCourse) {
         onAddCourse({
-          id: `course-${Date.now()}`,
+          id: `res-${Date.now()}`,
           title: courseTitle.trim(),
-          platform: coursePlatform.trim() || 'Self-Paced',
-          instructor: courseInstructor.trim() || 'Self-Paced',
+          platform: coursePlatform.trim() || 'Personal Notes',
+          instructor: courseInstructor.trim(),
           category: courseCategory,
+          resourceType: courseResourceType,
           status: courseStatus,
           certificateUrl: courseCertUrl.trim(),
           keyLearnings: courseNotes.trim()
@@ -790,11 +793,11 @@ export default function AddTaskModal({
           {tab === 'course' && (
             <>
               <div className="form-group">
-                <label className="form-label">Course Title *</label>
+                <label className="form-label">Resource / Course / Note Title *</label>
                 <input
                   type="text"
                   required
-                  placeholder="e.g. System Design Fundamentals, Operating Systems..."
+                  placeholder="e.g. Hybrid RAG Chunking Notes, MCP Server Architecture, Rust Lifetimes..."
                   value={courseTitle}
                   onChange={(e) => setCourseTitle(e.target.value)}
                   className="form-input"
@@ -803,42 +806,56 @@ export default function AddTaskModal({
 
               <div className="form-row-2">
                 <div className="form-group">
-                  <label className="form-label">Platform / Source</label>
+                  <label className="form-label">Track / Category</label>
+                  <select
+                    value={courseCategory}
+                    onChange={(e) => setCourseCategory(e.target.value)}
+                    className="form-select"
+                  >
+                    <option value="Programming Languages">Programming Languages</option>
+                    <option value="System Design">System Design</option>
+                    <option value="AI & ML">AI & ML</option>
+                    <option value="RAG">RAG</option>
+                    <option value="MCP & Agentic AI">MCP & Agentic AI</option>
+                    <option value="Notes & Material">Notes & Material</option>
+                  </select>
+                </div>
+                <div className="form-group">
+                  <label className="form-label">Resource Type</label>
+                  <select
+                    value={courseResourceType}
+                    onChange={(e) => setCourseResourceType(e.target.value)}
+                    className="form-select"
+                  >
+                    <option value="Study Notes">Study Notes</option>
+                    <option value="Roadmap Module">Roadmap Module</option>
+                    <option value="GitHub Repo">GitHub Repo</option>
+                    <option value="Course">Course</option>
+                    <option value="Reference Material">Reference Material</option>
+                  </select>
+                </div>
+              </div>
+
+              <div className="form-row-3">
+                <div className="form-group">
+                  <label className="form-label">Source / Platform</label>
                   <input
                     type="text"
-                    placeholder="e.g. Coursera, MIT OCW, YouTube, NPTEL"
+                    placeholder="e.g. GitHub, CampusX, Docs"
                     value={coursePlatform}
                     onChange={(e) => setCoursePlatform(e.target.value)}
                     className="form-input"
                   />
                 </div>
                 <div className="form-group">
-                  <label className="form-label">Instructor</label>
+                  <label className="form-label">Author / Label</label>
                   <input
                     type="text"
-                    placeholder="e.g. Prof. Name or Channel"
+                    placeholder="e.g. Personal, CampusX"
                     value={courseInstructor}
                     onChange={(e) => setCourseInstructor(e.target.value)}
                     className="form-input"
                   />
-                </div>
-              </div>
-
-              <div className="form-row-2">
-                <div className="form-group">
-                  <label className="form-label">Category</label>
-                  <select
-                    value={courseCategory}
-                    onChange={(e) => setCourseCategory(e.target.value)}
-                    className="form-select"
-                  >
-                    <option value="Core CS">Core CS</option>
-                    <option value="Web Development">Web Development</option>
-                    <option value="AI & Data Science">AI & Data Science</option>
-                    <option value="Cloud & DevOps">Cloud & DevOps</option>
-                    <option value="Aptitude & Quant">Aptitude & Quant</option>
-                    <option value="General Studies / GK">General Studies / GK</option>
-                  </select>
                 </div>
                 <div className="form-group">
                   <label className="form-label">Status</label>
@@ -854,7 +871,7 @@ export default function AddTaskModal({
               </div>
 
               <div className="form-group">
-                <label className="form-label">Certificate or Course URL</label>
+                <label className="form-label">Resource / GitHub / Roadmap URL</label>
                 <input
                   type="url"
                   placeholder="https://..."
@@ -865,13 +882,14 @@ export default function AddTaskModal({
               </div>
 
               <div className="form-group">
-                <label className="form-label">Key Notes / Takeaways</label>
-                <input
-                  type="text"
-                  placeholder="Key modules or topics covered..."
+                <label className="form-label">Notes & Key Concepts</label>
+                <textarea
+                  rows={3}
+                  placeholder="Write concise notes, architecture formulas, or revision takeaways..."
                   value={courseNotes}
                   onChange={(e) => setCourseNotes(e.target.value)}
                   className="form-input"
+                  style={{ resize: 'vertical' }}
                 />
               </div>
             </>

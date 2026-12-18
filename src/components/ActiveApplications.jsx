@@ -11,10 +11,13 @@ export default function ActiveApplications({
 }) {
   const q = (searchQuery || '').trim().toLowerCase();
 
-  // Strictly show exams whose registration window is currently live
-  const liveApplications = exams.filter((exam) => {
-    const isLive = isRegistrationLive(exam.registrationStart, exam.registrationEnd);
-    if (!isLive) return false;
+  // Show exams whose registration window is LIVE right now OR upcoming exams within the next 60 days
+  const actionableExams = exams.filter((exam) => {
+    const isLiveReg = !exam.registrationCompleted && isRegistrationLive(exam.registrationStart, exam.registrationEnd);
+    const daysToExam = getDaysDiff(exam.examDate);
+    const isUpcomingSoon = daysToExam !== null && daysToExam >= 0 && daysToExam <= 60;
+
+    if (!isLiveReg && !isUpcomingSoon) return false;
     if (!q) return true;
     return (
       (exam.title || '').toLowerCase().includes(q) ||
@@ -29,10 +32,10 @@ export default function ActiveApplications({
         <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
           <div className="live-pulse-badge">
             <Radio size={14} color="#20C978" />
-            <span>Registration Live Now</span>
+            <span>Active Priority</span>
           </div>
           <span className="live-count-badge">
-            {liveApplications.length} Active {liveApplications.length === 1 ? 'Form' : 'Forms'}
+            {actionableExams.length} {actionableExams.length === 1 ? 'Exam' : 'Exams'}
           </span>
         </div>
 
@@ -49,21 +52,21 @@ export default function ActiveApplications({
       </div>
 
       <div style={{ marginTop: '10px', marginBottom: '14px' }}>
-        <h3 className="section-title">Active Application Forms</h3>
+        <h3 className="section-title">Open Applications & Upcoming Exams</h3>
         <span className="section-subtitle">
-          Exams and drives currently within their open registration window
+          Forms currently open for registration and target exams scheduled in the next 60 days
         </span>
       </div>
 
       <div className="active-apps-grid">
-        {liveApplications.map((exam) => {
+        {actionableExams.map((exam) => {
           const daysToRegEnd = getDaysDiff(exam.registrationEnd);
           const daysToExam = getDaysDiff(exam.examDate);
+          const isLiveReg = !exam.registrationCompleted && isRegistrationLive(exam.registrationStart, exam.registrationEnd);
 
           const catColorClass =
             exam.category === 'PSU' ? 'coral' :
-            exam.category === 'Technical' ? 'tech' :
-            exam.category === 'Offcampus' ? 'cyan' : 'non-tech';
+            exam.category === 'Technical' ? 'tech' : 'non-tech';
 
           return (
             <div key={exam.id} className="active-app-card">
@@ -82,16 +85,18 @@ export default function ActiveApplications({
                     <CheckCircle2 size={11} />
                     <span>Applied</span>
                   </span>
-                ) : (
+                ) : isLiveReg ? (
                   <span className="deadline-urgent-tag">
                     <Clock size={11} />
                     <span>
                       {daysToRegEnd === 0
                         ? 'Closes Today'
-                        : daysToRegEnd === 1
-                        ? 'Closes Tomorrow'
-                        : `Closes in ${daysToRegEnd}d`}
+                        : `Form Closes in ${daysToRegEnd}d`}
                     </span>
+                  </span>
+                ) : (
+                  <span className="reg-status-toggle purple" style={{ padding: '3px 8px', fontSize: '10.5px', cursor: 'default' }}>
+                    <span>Upcoming</span>
                   </span>
                 )}
               </div>
@@ -102,16 +107,20 @@ export default function ActiveApplications({
 
               <div className="active-app-dates">
                 <div className="date-metric-tile">
-                  <span className="tile-sublabel">REGISTRATION ENDS</span>
-                  <span className="tile-mainvalue deadline">
-                    {formatDisplayDate(exam.registrationEnd)}
+                  <span className="tile-sublabel">REGISTRATION</span>
+                  <span className="tile-mainvalue deadline" style={exam.registrationCompleted ? { color: '#20C978' } : undefined}>
+                    {exam.registrationCompleted
+                      ? 'Completed'
+                      : exam.registrationEnd
+                      ? formatDisplayDate(exam.registrationEnd)
+                      : 'TBA'}
                   </span>
                 </div>
 
                 <div className="date-metric-tile">
                   <span className="tile-sublabel">EXAM DATE</span>
                   <span className="tile-mainvalue exam">
-                    {formatDisplayDate(exam.examDate)}
+                    {exam.examDate ? formatDisplayDate(exam.examDate) : 'TBA'}
                     {daysToExam !== null && daysToExam > 0 && ` (${daysToExam}d)`}
                   </span>
                 </div>
@@ -145,7 +154,7 @@ export default function ActiveApplications({
                     className="btn-action-outline"
                     style={{ padding: '7px 12px', fontSize: '12px', textDecoration: 'none' }}
                   >
-                    <span>Apply</span>
+                    <span>Portal</span>
                     <ExternalLink size={12} />
                   </a>
                 )}
@@ -154,14 +163,11 @@ export default function ActiveApplications({
           );
         })}
 
-        {liveApplications.length === 0 && (
+        {actionableExams.length === 0 && (
           <div className="active-apps-empty">
             <Calendar size={30} color="var(--primary)" />
             <span style={{ fontSize: '13px', fontWeight: '800', marginTop: '8px', color: 'var(--text-dark)' }}>
-              No Live Application Forms
-            </span>
-            <span style={{ fontSize: '11.5px', color: 'var(--text-muted)', marginTop: '3px', maxWidth: '360px' }}>
-              Add an exam with open registration dates or browse the Live Stream in Exams to track active applications.
+              No Immediate Application Deadlines
             </span>
             <div style={{ display: 'flex', gap: '8px', marginTop: '12px', flexWrap: 'wrap', justifyContent: 'center' }}>
               {onAddExam && (
@@ -177,7 +183,7 @@ export default function ActiveApplications({
               )}
               {onSeeAll && (
                 <button type="button" className="btn-secondary" onClick={onSeeAll} style={{ padding: '7px 14px', fontSize: '12px' }}>
-                  Browse Live Stream
+                  View All Exams
                 </button>
               )}
             </div>
