@@ -19,6 +19,7 @@ import {
   SYLLABUS_GROUP_OPTIONS,
   detectSyllabusPreset
 } from '../../services/syllabusCatalog';
+import { MotionModal } from '../ui/MotionPrimitives';
 
 export default function SubjectManagerModal({
   isOpen,
@@ -30,14 +31,15 @@ export default function SubjectManagerModal({
   const [activeTab, setActiveTab] = useState('topics'); // 'topics' | 'add'
   const [subName, setSubName] = useState('');
   const [subCategory, setSubCategory] = useState('CS Subjects');
-  const [subWeight, setSubWeight] = useState(15);
+  const [subQuestions, setSubQuestions] = useState(10);
+  const [subMarks, setSubMarks] = useState(20);
   const [subStatus, setSubStatus] = useState('to_study');
   const [selectedPresetId, setSelectedPresetId] = useState('');
   const [statusFilter, setStatusFilter] = useState('all');
   const [topicSearch, setTopicSearch] = useState('');
   const [feedbackMsg, setFeedbackMsg] = useState('');
   const [pendingPreset, setPendingPreset] = useState(null);
-  const [weightDrafts, setWeightDrafts] = useState({});
+  const [fieldDrafts, setFieldDrafts] = useState({});
 
   useEffect(() => {
     if (!isOpen) return;
@@ -59,17 +61,16 @@ export default function SubjectManagerModal({
       setActiveTab(list.length === 0 ? 'add' : 'topics');
       setFeedbackMsg('');
       setPendingPreset(null);
-      setWeightDrafts({});
+      setFieldDrafts({});
     }
   }, [isOpen, exam]);
 
-  if (!isOpen || !exam) return null;
-
-  const detectedPreset = detectSyllabusPreset(exam.title || exam.category);
+  const detectedPreset = exam ? detectSyllabusPreset(exam.title || exam.category) : null;
   const categoryChoices =
-    CATEGORY_SYLLABUS_CHOICES[exam.category] || CATEGORY_SYLLABUS_CHOICES.Technical;
+    CATEGORY_SYLLABUS_CHOICES[exam?.category] || CATEGORY_SYLLABUS_CHOICES.Technical;
 
-  const totalWeight = subjects.reduce((sum, s) => sum + (Number(s.weightage) || 0), 0);
+  const totalQuestions = subjects.reduce((sum, s) => sum + (Number(s.questions) || 0), 0);
+  const totalMarks = subjects.reduce((sum, s) => sum + (Number(s.marks) || 0), 0);
   const completedCount = subjects.filter((s) => s.status === 'completed').length;
   const inProgressCount = subjects.filter((s) => s.status === 'in_progress').length;
 
@@ -96,7 +97,8 @@ export default function SubjectManagerModal({
           id: `sub-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
           name: choice.name,
           category: choice.category,
-          weightage: choice.defaultWeightage || 15,
+          questions: choice.defaultQuestions || 10,
+          marks: choice.defaultMarks || 15,
           status: 'to_study'
         }
       ]);
@@ -111,14 +113,16 @@ export default function SubjectManagerModal({
       id: `sub-${Date.now()}`,
       name: subName.trim(),
       category: subCategory,
-      weightage: Number(subWeight) || 10,
+      questions: Math.max(0, Number(subQuestions) || 0),
+      marks: Math.max(0, Number(subMarks) || 0),
       status: subStatus
     };
 
     commitUpdate([...subjects, newSub]);
     showTempFeedback(`Added "${newSub.name}"`);
     setSubName('');
-    setSubWeight(15);
+    setSubQuestions(10);
+    setSubMarks(20);
     setSubStatus('to_study');
   };
 
@@ -142,7 +146,8 @@ export default function SubjectManagerModal({
       id: `sub-${Date.now()}-${idx}`,
       name: s.name,
       category: s.category || 'General',
-      weightage: s.weightage,
+      questions: s.questions ?? 10,
+      marks: s.marks ?? 10,
       status: s.status || 'to_study'
     }));
     commitUpdate(mapped);
@@ -160,45 +165,27 @@ export default function SubjectManagerModal({
     applyPresetSubjects(preset);
   };
 
-  const handleUpdateWeight = (subId, weightVal) => {
-    setWeightDrafts((prev) => ({ ...prev, [subId]: weightVal }));
-    if (weightVal === '') return;
-    const val = Math.max(0, Math.min(100, Number(weightVal) || 0));
-    commitUpdate(subjects.map((s) => (s.id === subId ? { ...s, weightage: val } : s)));
+  const handleUpdateField = (subId, field, rawVal) => {
+    const key = `${subId}-${field}`;
+    setFieldDrafts((prev) => ({ ...prev, [key]: rawVal }));
+    if (rawVal === '') return;
+    const val = Math.max(0, Number(rawVal) || 0);
+    commitUpdate(subjects.map((s) => (s.id === subId ? { ...s, [field]: val } : s)));
   };
 
-  const handleCommitWeightBlur = (subId, fallbackWeight) => {
-    const draft = weightDrafts[subId];
+  const handleCommitFieldBlur = (subId, field, fallbackVal) => {
+    const key = `${subId}-${field}`;
+    const draft = fieldDrafts[key];
     if (draft === undefined) return;
-    const val = draft === '' ? 0 : Math.max(0, Math.min(100, Number(draft) || 0));
-    setWeightDrafts((prev) => {
+    const val = draft === '' ? 0 : Math.max(0, Number(draft) || 0);
+    setFieldDrafts((prev) => {
       const next = { ...prev };
-      delete next[subId];
+      delete next[key];
       return next;
     });
-    if (val !== fallbackWeight) {
-      commitUpdate(subjects.map((s) => (s.id === subId ? { ...s, weightage: val } : s)));
+    if (val !== fallbackVal) {
+      commitUpdate(subjects.map((s) => (s.id === subId ? { ...s, [field]: val } : s)));
     }
-  };
-
-  const handleBalance100 = () => {
-    if (subjects.length === 0) return;
-    if (totalWeight === 0) {
-      const equal = Math.floor(100 / subjects.length);
-      const rem = 100 - equal * subjects.length;
-      commitUpdate(subjects.map((s, idx) => ({ ...s, weightage: equal + (idx === 0 ? rem : 0) })));
-      return;
-    }
-    let running = 0;
-    const balanced = subjects.map((s, idx) => {
-      if (idx === subjects.length - 1) {
-        return { ...s, weightage: Math.max(1, 100 - running) };
-      }
-      const w = Math.max(1, Math.round(((Number(s.weightage) || 0) / totalWeight) * 100));
-      running += w;
-      return { ...s, weightage: w };
-    });
-    commitUpdate(balanced);
   };
 
   const tq = topicSearch.trim().toLowerCase();
@@ -212,24 +199,22 @@ export default function SubjectManagerModal({
   });
 
   return (
-    <div className="modal-overlay" onClick={onClose}>
-      <div
-        className="modal-content-card modal-sheet-shell modal-detail-wide"
-        style={{ maxWidth: '820px' }}
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="subject-manager-title"
-        onClick={(e) => e.stopPropagation()}
-      >
+    <MotionModal
+      isOpen={Boolean(isOpen && exam)}
+      onClose={onClose}
+      shellClassName="modal-content-card modal-sheet-shell modal-detail-wide"
+      maxWidth="820px"
+      labelledBy="subject-manager-title"
+    >
         {/* Compact Sticky Header */}
         <div className="modal-sheet-header" style={{ gap: '10px', paddingBottom: '12px' }}>
           <div className="modal-header">
             <div style={{ minWidth: 0, flex: 1 }}>
               <span style={{ fontSize: '10.5px', fontWeight: '800', color: 'var(--primary)', letterSpacing: '0.6px', textTransform: 'uppercase' }}>
-                SYLLABUS & TOPIC MANAGER ({exam.category})
+                SYLLABUS & TOPIC MANAGER ({exam?.category})
               </span>
               <h3 id="subject-manager-title" className="modal-title" style={{ marginTop: '2px', wordBreak: 'break-word' }}>
-                {exam.title}
+                {exam?.title}
               </h3>
             </div>
             <button type="button" className="modal-close-btn" onClick={onClose} title="Close" aria-label="Close modal">
@@ -261,25 +246,20 @@ export default function SubjectManagerModal({
         <div className="modal-sheet-body">
           <div className="subject-minimal-summary">
             <div className="summary-chip">
-              <span className="summary-chip-label">TOTAL WEIGHT</span>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
-                <span
-                  className={`summary-chip-value ${totalWeight === 100 ? 'balanced' : ''}`}
-                  style={totalWeight > 100 ? { color: 'var(--amber)' } : undefined}
-                >
-                  {totalWeight}% {totalWeight === 100 ? '(Balanced)' : totalWeight > 100 ? `(Over ${totalWeight - 100}%)` : `(${100 - totalWeight}% left)`}
-                </span>
-                {subjects.length > 0 && totalWeight !== 100 && (
-                  <button
-                    type="button"
-                    onClick={handleBalance100}
-                    className="btn-add-mini"
-                    style={{ padding: '2px 8px', fontSize: '10px' }}
-                  >
-                    Balance 100%
-                  </button>
-                )}
-              </div>
+              <span className="summary-chip-label">TOTAL QUESTIONS</span>
+              <span className="summary-chip-value" style={{ color: 'var(--primary)' }}>
+                {totalQuestions} Questions
+              </span>
+            </div>
+
+            <div className="summary-chip">
+              <span className="summary-chip-label">TOTAL MARKS</span>
+              <span
+                className="summary-chip-value"
+                style={{ color: totalMarks > (exam?.totalMarks || 0) ? 'var(--amber)' : 'var(--sage)' }}
+              >
+                {totalMarks} / {exam?.totalMarks || 100} Marks
+              </span>
             </div>
 
             <div className="summary-chip">
@@ -287,11 +267,6 @@ export default function SubjectManagerModal({
               <span className="summary-chip-value">
                 <span style={{ color: 'var(--sage)' }}>{completedCount} Done</span> | <span style={{ color: 'var(--primary)' }}>{inProgressCount} Active</span>
               </span>
-            </div>
-
-            <div className="summary-chip">
-              <span className="summary-chip-label">TOPICS</span>
-              <span className="summary-chip-value">{subjects.length} Subjects</span>
             </div>
           </div>
           {feedbackMsg && (
@@ -400,38 +375,33 @@ export default function SubjectManagerModal({
                         </div>
                       </div>
 
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexShrink: 0 }}>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexShrink: 0, flexWrap: 'wrap' }}>
                         <div style={{ display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
-                          <button
-                            type="button"
-                            className="icon-arrow-btn"
-                            style={{ width: '26px', height: '26px', fontSize: '13px', fontWeight: '700' }}
-                            onClick={() => handleUpdateWeight(s.id, Math.max(1, (Number(s.weightage) || 0) - 5))}
-                            title="Decrease weight by 5%"
-                          >
-                            -
-                          </button>
                           <input
                             type="number"
                             min="0"
-                            max="100"
-                            value={weightDrafts[s.id] !== undefined ? weightDrafts[s.id] : s.weightage}
-                            onChange={(e) => handleUpdateWeight(s.id, e.target.value)}
-                            onBlur={() => handleCommitWeightBlur(s.id, s.weightage)}
+                            value={fieldDrafts[`${s.id}-questions`] !== undefined ? fieldDrafts[`${s.id}-questions`] : (s.questions ?? 0)}
+                            onChange={(e) => handleUpdateField(s.id, 'questions', e.target.value)}
+                            onBlur={() => handleCommitFieldBlur(s.id, 'questions', s.questions ?? 0)}
                             className="form-input"
-                            style={{ width: '54px', padding: '5px', fontSize: '12px', textAlign: 'center' }}
-                            title="Edit weightage %"
+                            style={{ width: '56px', padding: '5px', fontSize: '12px', textAlign: 'center' }}
+                            title="Number of Questions"
                           />
-                          <button
-                            type="button"
-                            className="icon-arrow-btn"
-                            style={{ width: '26px', height: '26px', fontSize: '13px', fontWeight: '700' }}
-                            onClick={() => handleUpdateWeight(s.id, Math.min(100, (Number(s.weightage) || 0) + 5))}
-                            title="Increase weight by 5%"
-                          >
-                            +
-                          </button>
-                          <span style={{ fontSize: '11.5px', fontWeight: '700', color: 'var(--text-muted)' }}>%</span>
+                          <span style={{ fontSize: '11px', fontWeight: '700', color: 'var(--text-muted)' }}>Qs</span>
+                        </div>
+
+                        <div style={{ display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
+                          <input
+                            type="number"
+                            min="0"
+                            value={fieldDrafts[`${s.id}-marks`] !== undefined ? fieldDrafts[`${s.id}-marks`] : (s.marks ?? 0)}
+                            onChange={(e) => handleUpdateField(s.id, 'marks', e.target.value)}
+                            onBlur={() => handleCommitFieldBlur(s.id, 'marks', s.marks ?? 0)}
+                            className="form-input"
+                            style={{ width: '56px', padding: '5px', fontSize: '12px', textAlign: 'center' }}
+                            title="Marks"
+                          />
+                          <span style={{ fontSize: '11px', fontWeight: '700', color: 'var(--text-muted)' }}>Marks</span>
                         </div>
 
                         <button
@@ -543,7 +513,7 @@ export default function SubjectManagerModal({
               {/* One-Click Category Choices (Full Flow, No Nested Box Scrollbar) */}
               <div className="syllabus-builder-box">
                 <span style={{ fontSize: '12px', fontWeight: '800', color: 'var(--text-dark)' }}>
-                  Quick Toggle {exam.category} Subjects
+                  Quick Toggle {exam?.category} Subjects
                 </span>
                 <div className="syllabus-choices-grid">
                   {categoryChoices.map((choice) => {
@@ -580,7 +550,7 @@ export default function SubjectManagerModal({
                   className="form-input"
                 />
 
-                <div className="form-row-3">
+                <div className="form-row-2">
                   <select
                     value={subCategory}
                     onChange={(e) => setSubCategory(e.target.value)}
@@ -593,23 +563,6 @@ export default function SubjectManagerModal({
                     ))}
                   </select>
 
-                  <div style={{ position: 'relative' }}>
-                    <input
-                      type="number"
-                      min="1"
-                      max="100"
-                      placeholder="Weight"
-                      value={subWeight}
-                      onChange={(e) => setSubWeight(e.target.value)}
-                      className="form-input"
-                      style={{ paddingRight: '26px' }}
-                      title="Weightage percentage"
-                    />
-                    <span style={{ position: 'absolute', right: '10px', top: '11px', fontSize: '11px', color: 'var(--text-muted)', fontWeight: '700' }}>
-                      %
-                    </span>
-                  </div>
-
                   <select
                     value={subStatus}
                     onChange={(e) => setSubStatus(e.target.value)}
@@ -620,6 +573,40 @@ export default function SubjectManagerModal({
                     <option value="completed">Completed</option>
                     <option value="revision">Revision</option>
                   </select>
+                </div>
+
+                <div className="form-row-2">
+                  <div style={{ position: 'relative' }}>
+                    <input
+                      type="number"
+                      min="0"
+                      placeholder="Questions"
+                      value={subQuestions}
+                      onChange={(e) => setSubQuestions(e.target.value)}
+                      className="form-input"
+                      style={{ paddingRight: '38px' }}
+                      title="Number of Questions"
+                    />
+                    <span style={{ position: 'absolute', right: '10px', top: '11px', fontSize: '11px', color: 'var(--text-muted)', fontWeight: '700' }}>
+                      Qs
+                    </span>
+                  </div>
+
+                  <div style={{ position: 'relative' }}>
+                    <input
+                      type="number"
+                      min="0"
+                      placeholder="Marks"
+                      value={subMarks}
+                      onChange={(e) => setSubMarks(e.target.value)}
+                      className="form-input"
+                      style={{ paddingRight: '46px' }}
+                      title="Marks"
+                    />
+                    <span style={{ position: 'absolute', right: '10px', top: '11px', fontSize: '11px', color: 'var(--text-muted)', fontWeight: '700' }}>
+                      Marks
+                    </span>
+                  </div>
                 </div>
 
                 <button
@@ -644,7 +631,6 @@ export default function SubjectManagerModal({
             Done
           </button>
         </div>
-      </div>
-    </div>
+    </MotionModal>
   );
 }

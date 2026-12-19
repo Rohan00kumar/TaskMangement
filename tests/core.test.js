@@ -83,7 +83,11 @@ test('sanitizeWorkspace filters malformed exam/course/milestone entries and unsa
         category: 'Technical',
         websiteUrl: 'javascript:alert(1)',
         youtubeUrl: 'https://youtube.com/watch?v=123',
-        subjects: [null, { id: 's1', name: 'OS', weightage: 20, status: 'completed' }]
+        subjects: [
+          null,
+          { id: 's1', name: 'OS', questions: 12, marks: 24, status: 'completed' },
+          { id: 's2', name: 'Legacy', weightage: 15, status: 'to_study' }
+        ]
       }
     ],
     courses: [null, { id: 'c1', title: 'RAG', certificateUrl: 'data:text/plain,hi' }],
@@ -93,7 +97,11 @@ test('sanitizeWorkspace filters malformed exam/course/milestone entries and unsa
   assert.equal(sanitized.exams.length, 1);
   assert.equal(sanitized.exams[0].websiteUrl, '');
   assert.equal(sanitized.exams[0].youtubeUrl, 'https://youtube.com/watch?v=123');
-  assert.equal(sanitized.exams[0].subjects.length, 1);
+  assert.equal(sanitized.exams[0].subjects.length, 2);
+  assert.equal(sanitized.exams[0].subjects[0].questions, 12);
+  assert.equal(sanitized.exams[0].subjects[0].marks, 24);
+  assert.equal(sanitized.exams[0].subjects[1].questions, 15);
+  assert.equal(sanitized.exams[0].subjects[1].marks, 15);
   assert.equal(sanitized.courses.length, 1);
   assert.equal(sanitized.courses[0].certificateUrl, '');
   assert.equal(sanitized.milestones.length, 1);

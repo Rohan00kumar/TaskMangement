@@ -1,11 +1,10 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   X,
   GraduationCap,
   BookOpen,
   Clock,
   Sparkles,
-  Upload,
   Plus,
   Check,
   Trash2,
@@ -21,6 +20,7 @@ import {
 } from '../../services/syllabusCatalog';
 import { getRelativeDate, parseLocalDate } from '../../utils/dateUtils';
 import { getSafeHttpUrl } from '../../utils/urlUtils';
+import { MotionModal } from '../ui/MotionPrimitives';
 
 export default function AddTaskModal({
   isOpen,
@@ -35,7 +35,6 @@ export default function AddTaskModal({
   const [tab, setTab] = useState(initialCategory);
   const [examStep, setExamStep] = useState('basics'); // 'basics' | 'pattern' | 'syllabus'
   const [validationMsg, setValidationMsg] = useState('');
-  const fileInputRef = useRef(null);
 
   // Exam state
   const [examTitle, setExamTitle] = useState('');
@@ -56,12 +55,12 @@ export default function AddTaskModal({
   const [examSubjects, setExamSubjects] = useState([]);
   const [registrationCompleted, setRegistrationCompleted] = useState(false);
   const [selectedPresetId, setSelectedPresetId] = useState('');
-  const [uploadError, setUploadError] = useState('');
 
   // Custom subject inline builder inside Exam modal
   const [customSubName, setCustomSubName] = useState('');
   const [customSubGroup, setCustomSubGroup] = useState('CS Subjects');
-  const [customSubWeight, setCustomSubWeight] = useState('15');
+  const [customSubQuestions, setCustomSubQuestions] = useState('10');
+  const [customSubMarks, setCustomSubMarks] = useState('20');
 
   // Course / Study Resource state
   const [courseTitle, setCourseTitle] = useState('');
@@ -92,7 +91,6 @@ export default function AddTaskModal({
   useEffect(() => {
     if (!isOpen) return;
 
-    setUploadError('');
     setValidationMsg('');
     setSelectedPresetId('');
     setExamStep('basics');
@@ -137,7 +135,8 @@ export default function AddTaskModal({
       setExamSubjects([]);
       setCustomSubName('');
       setCustomSubGroup('CS Subjects');
-      setCustomSubWeight('15');
+      setCustomSubQuestions('10');
+      setCustomSubMarks('20');
 
       setCourseTitle('');
       setCoursePlatform('AI Engineer Roadmap 2026');
@@ -164,8 +163,6 @@ export default function AddTaskModal({
     }
   }, [examCategory]);
 
-  if (!isOpen) return null;
-
   const availableChoices = CATEGORY_SYLLABUS_CHOICES[examCategory] || CATEGORY_SYLLABUS_CHOICES.Technical;
 
   const handleToggleChoice = (choice) => {
@@ -183,7 +180,8 @@ export default function AddTaskModal({
           id: `sub-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
           name: choice.name,
           category: choice.category,
-          weightage: choice.defaultWeightage || 15,
+          questions: choice.defaultQuestions || 10,
+          marks: choice.defaultMarks || 15,
           status: 'to_study'
         }
       ]);
@@ -198,20 +196,21 @@ export default function AddTaskModal({
         id: `sub-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
         name: customSubName.trim(),
         category: customSubGroup,
-        weightage: Number(customSubWeight) || 10,
+        questions: Math.max(0, Number(customSubQuestions) || 0),
+        marks: Math.max(0, Number(customSubMarks) || 0),
         status: 'to_study'
       }
     ]);
     setCustomSubName('');
   };
 
-  const handleUpdateSubjectWeight = (id, weight) => {
+  const handleUpdateSubjectField = (id, field, value) => {
     setExamSubjects((prev) =>
       prev.map((s) => {
         if (s.id !== id) return s;
-        if (weight === '') return { ...s, weightage: '' };
-        const n = Math.max(0, Math.min(100, Number(weight) || 0));
-        return { ...s, weightage: n };
+        if (value === '') return { ...s, [field]: '' };
+        const n = Math.max(0, Number(value) || 0);
+        return { ...s, [field]: n };
       })
     );
   };
@@ -240,58 +239,16 @@ export default function AddTaskModal({
           id: `sub-${Date.now()}-${idx}`,
           name: s.name,
           category: s.category || 'CS Subjects',
-          weightage: s.weightage || 10,
+          questions: s.questions ?? 10,
+          marks: s.marks ?? 10,
           status: s.status || 'to_study'
         }))
       );
     }
   };
 
-  const handleJsonUpload = (e) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    setUploadError('');
-
-    const reader = new FileReader();
-    reader.onload = (ev) => {
-      try {
-        const parsed = JSON.parse(String(ev.target?.result || '{}'));
-        const item = Array.isArray(parsed) ? parsed[0] : parsed;
-        if (!item || typeof item !== 'object') {
-          setUploadError('Invalid JSON structure.');
-          return;
-        }
-        if (item.title || item.name) setExamTitle(item.title || item.name);
-        if (item.organization) setExamOrg(item.organization);
-        if (item.category) setExamCategory(item.category);
-        if (item.registrationStart) setRegStart(item.registrationStart);
-        if (item.registrationEnd) setRegEnd(item.registrationEnd);
-        if (item.examDate) setExamDate(item.examDate);
-        if (item.cutoffMarks !== undefined) setCutoffMarks(String(item.cutoffMarks));
-        if (item.targetMarks !== undefined) setTargetMarks(String(item.targetMarks));
-        if (item.totalMarks !== undefined) setExamTotalMarks(String(item.totalMarks));
-        if (item.websiteUrl) setWebsiteUrl(item.websiteUrl);
-        if (item.youtubeUrl) setYoutubeUrl(item.youtubeUrl);
-        if (Array.isArray(item.subjects)) {
-          setExamSubjects(
-            item.subjects.map((s, idx) => ({
-              id: `sub-up-${Date.now()}-${idx}`,
-              name: s.name || `Topic ${idx + 1}`,
-              category: s.category || 'General',
-              weightage: Number(s.weightage) || 10,
-              status: s.status || 'to_study'
-            }))
-          );
-        }
-      } catch {
-        setUploadError('Failed to parse JSON file.');
-      }
-    };
-    reader.readAsText(file);
-    e.target.value = '';
-  };
-
-  const totalSyllabusWeight = examSubjects.reduce((sum, s) => sum + (Number(s.weightage) || 0), 0);
+  const totalSyllabusQuestions = examSubjects.reduce((sum, s) => sum + (Number(s.questions) || 0), 0);
+  const totalSyllabusMarks = examSubjects.reduce((sum, s) => sum + (Number(s.marks) || 0), 0);
 
   const examConstraints = [];
   const parsedRegStart = parseLocalDate(regStart);
@@ -319,28 +276,9 @@ export default function AddTaskModal({
   if (targetNum > 0 && cutoffNum > 0 && targetNum < cutoffNum) {
     examConstraints.push('Target score is lower than qualifying cutoff.');
   }
-
-  const handleNormalizeWeights = () => {
-    if (examSubjects.length === 0) return;
-    if (totalSyllabusWeight === 0) {
-      const equal = Math.floor(100 / examSubjects.length);
-      const rem = 100 - equal * examSubjects.length;
-      setExamSubjects((prev) =>
-        prev.map((s, idx) => ({ ...s, weightage: equal + (idx === 0 ? rem : 0) }))
-      );
-      return;
-    }
-    let running = 0;
-    const normalized = examSubjects.map((s, idx) => {
-      if (idx === examSubjects.length - 1) {
-        return { ...s, weightage: Math.max(1, 100 - running) };
-      }
-      const w = Math.max(1, Math.round(((Number(s.weightage) || 0) / totalSyllabusWeight) * 100));
-      running += w;
-      return { ...s, weightage: w };
-    });
-    setExamSubjects(normalized);
-  };
+  if (Number.isFinite(totalNum) && totalNum > 0 && totalSyllabusMarks > totalNum) {
+    examConstraints.push(`Subject marks (${totalSyllabusMarks}) exceed exam Total Marks (${totalNum}).`);
+  }
 
   const hasHardDateError = Boolean(parsedRegStart && parsedRegEnd && parsedRegEnd < parsedRegStart);
 
@@ -384,7 +322,8 @@ export default function AddTaskModal({
 
       const cleanSubjects = examSubjects.map((s) => ({
         ...s,
-        weightage: Math.max(0, Math.min(100, Number(s.weightage) || 0))
+        questions: Math.max(0, Number(s.questions) || 0),
+        marks: Math.max(0, Number(s.marks) || 0)
       }));
 
       const payload = {
@@ -462,15 +401,13 @@ export default function AddTaskModal({
   };
 
   return (
-    <div className="modal-overlay" onClick={onClose}>
-      <div
-        className="modal-content-card modal-sheet-shell"
-        style={{ maxWidth: '720px' }}
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="add-task-modal-title"
-        onClick={(e) => e.stopPropagation()}
-      >
+    <MotionModal
+      isOpen={isOpen}
+      onClose={onClose}
+      shellClassName="modal-content-card modal-sheet-shell"
+      maxWidth="720px"
+      labelledBy="add-task-modal-title"
+    >
         {/* Sticky Header */}
         <div className="modal-sheet-header">
           <div className="modal-header">
@@ -552,7 +489,7 @@ export default function AddTaskModal({
                 <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
                   <Sparkles size={15} color="var(--primary)" />
                   <span style={{ fontSize: '12px', fontWeight: '700', color: 'var(--text-dark)' }}>
-                    Quick Fill or Upload Exam JSON
+                    Quick Fill Official Exam Preset
                   </span>
                 </div>
 
@@ -574,31 +511,8 @@ export default function AddTaskModal({
                       </option>
                     ))}
                   </select>
-
-                  <input
-                    ref={fileInputRef}
-                    type="file"
-                    accept=".json"
-                    onChange={handleJsonUpload}
-                    style={{ display: 'none' }}
-                  />
-                  <button
-                    type="button"
-                    className="btn-secondary"
-                    style={{ padding: '7px 12px', fontSize: '11.5px', display: 'inline-flex', alignItems: 'center', gap: '5px' }}
-                    onClick={() => fileInputRef.current?.click()}
-                  >
-                    <Upload size={13} />
-                    <span>JSON</span>
-                  </button>
                 </div>
               </div>
-
-              {uploadError && (
-                <span style={{ fontSize: '11.5px', color: 'var(--amber)', fontWeight: '700' }}>
-                  {uploadError}
-                </span>
-              )}
 
               <div className="form-row-2">
                 <div className="form-group">
@@ -795,21 +709,11 @@ export default function AddTaskModal({
                     style={{
                       fontSize: '11.5px',
                       fontWeight: '700',
-                      color: totalSyllabusWeight === 100 ? 'var(--sage)' : totalSyllabusWeight > 100 ? 'var(--amber)' : 'var(--primary)'
+                      color: totalSyllabusMarks > (Number(examTotalMarks) || 0) ? 'var(--amber)' : 'var(--primary)'
                     }}
                   >
-                    Weight: {totalSyllabusWeight}% {totalSyllabusWeight === 100 ? '(Balanced)' : totalSyllabusWeight > 100 ? `(Over ${totalSyllabusWeight - 100}%)` : `(${100 - totalSyllabusWeight}% left)`}
+                    {totalSyllabusQuestions} Qs &bull; {totalSyllabusMarks} / {examTotalMarks || 100} Marks
                   </span>
-                  {examSubjects.length > 0 && totalSyllabusWeight !== 100 && (
-                    <button
-                      type="button"
-                      onClick={handleNormalizeWeights}
-                      className="btn-add-mini"
-                      style={{ padding: '3px 8px', fontSize: '10.5px' }}
-                    >
-                      Balance 100%
-                    </button>
-                  )}
                 </div>
               </div>
 
@@ -854,16 +758,26 @@ export default function AddTaskModal({
                     </option>
                   ))}
                 </select>
-                <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
+                <div style={{ display: 'flex', gap: '6px', alignItems: 'center', flexWrap: 'wrap' }}>
                   <input
                     type="number"
-                    min="1"
-                    max="100"
-                    value={customSubWeight}
-                    onChange={(e) => setCustomSubWeight(e.target.value)}
+                    min="0"
+                    placeholder="Qs"
+                    value={customSubQuestions}
+                    onChange={(e) => setCustomSubQuestions(e.target.value)}
                     className="form-input"
-                    style={{ width: '70px' }}
-                    title="Weightage %"
+                    style={{ width: '66px' }}
+                    title="Number of Questions"
+                  />
+                  <input
+                    type="number"
+                    min="0"
+                    placeholder="Marks"
+                    value={customSubMarks}
+                    onChange={(e) => setCustomSubMarks(e.target.value)}
+                    className="form-input"
+                    style={{ width: '72px' }}
+                    title="Total Marks"
                   />
                   <button
                     type="button"
@@ -892,14 +806,24 @@ export default function AddTaskModal({
                       <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexShrink: 0 }}>
                         <input
                           type="number"
-                          min="1"
-                          max="100"
-                          value={s.weightage}
-                          onChange={(e) => handleUpdateSubjectWeight(s.id, e.target.value)}
+                          min="0"
+                          value={s.questions}
+                          onChange={(e) => handleUpdateSubjectField(s.id, 'questions', e.target.value)}
                           className="form-input"
-                          style={{ width: '62px', padding: '5px 8px', fontSize: '12px', textAlign: 'center' }}
+                          style={{ width: '58px', padding: '5px 6px', fontSize: '12px', textAlign: 'center' }}
+                          title="Questions"
                         />
-                        <span style={{ fontSize: '11.5px', color: 'var(--text-muted)', fontWeight: '700' }}>%</span>
+                        <span style={{ fontSize: '11px', color: 'var(--text-muted)', fontWeight: '700' }}>Qs</span>
+                        <input
+                          type="number"
+                          min="0"
+                          value={s.marks}
+                          onChange={(e) => handleUpdateSubjectField(s.id, 'marks', e.target.value)}
+                          className="form-input"
+                          style={{ width: '58px', padding: '5px 6px', fontSize: '12px', textAlign: 'center' }}
+                          title="Marks"
+                        />
+                        <span style={{ fontSize: '11px', color: 'var(--text-muted)', fontWeight: '700' }}>M</span>
                         <button
                           type="button"
                           onClick={() => handleRemoveSubject(s.id)}
@@ -1107,7 +1031,6 @@ export default function AddTaskModal({
             {editingExam ? 'Save Changes' : 'Save Item'}
           </button>
         </div>
-      </div>
-    </div>
+    </MotionModal>
   );
 }

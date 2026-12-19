@@ -426,14 +426,16 @@ export default function ExamsView({
                     {Object.entries(
                       subjects.reduce((acc, s) => {
                         const cat = s.category || 'General';
-                        acc[cat] = (acc[cat] || 0) + (Number(s.weightage) || 0);
+                        if (!acc[cat]) acc[cat] = { questions: 0, marks: 0 };
+                        acc[cat].questions += Number(s.questions) || 0;
+                        acc[cat].marks += Number(s.marks) || 0;
                         return acc;
                       }, {})
                     )
                       .slice(0, 3)
-                      .map(([catName, catW]) => (
+                      .map(([catName, catStats]) => (
                         <span key={catName} className="minimal-topic-chip" style={{ fontSize: '10px' }}>
-                          {catName} {catW}%
+                          {catName} &bull; {catStats.marks}M ({catStats.questions}Q)
                         </span>
                       ))}
                   </div>

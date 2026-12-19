@@ -1,5 +1,7 @@
 import React from 'react';
+import { motion } from 'framer-motion';
 import { GraduationCap, Radio, BookOpen, Code2 } from 'lucide-react';
+import { SPRING_SNAPPY } from './ui/MotionPrimitives';
 
 export default function StatCards({ stats, onSelectStat }) {
   const cards = [
@@ -35,12 +37,17 @@ export default function StatCards({ stats, onSelectStat }) {
 
   return (
     <div className="stat-pill-row">
-      {cards.map((card) => {
+      {cards.map((card, idx) => {
         const Icon = card.icon;
         return (
-          <div
+          <motion.div
             key={card.id}
             className={`stat-pill-card ${card.colorClass}`}
+            initial={{ opacity: 0, y: 12, scale: 0.96 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            transition={{ ...SPRING_SNAPPY, delay: idx * 0.04 }}
+            whileHover={{ y: -4, scale: 1.02 }}
+            whileTap={{ scale: 0.98 }}
             role="button"
             tabIndex={0}
             aria-label={`Open ${card.label}`}
@@ -60,7 +67,7 @@ export default function StatCards({ stats, onSelectStat }) {
               <span className="stat-pill-num">{card.num}</span>
               <span className="stat-pill-label">{card.label}</span>
             </div>
-          </div>
+          </motion.div>
         );
       })}
     </div>

@@ -1,5 +1,7 @@
 import React, { useState, useEffect, useMemo } from 'react';
+import { MotionConfig } from 'framer-motion';
 import confetti from 'canvas-confetti';
+import { MotionViewStage } from './components/ui/MotionPrimitives';
 import {
   STORAGE_KEY,
   loadWorkspace,
@@ -379,6 +381,7 @@ export default function App() {
   };
 
   return (
+    <MotionConfig reducedMotion="user">
     <div className={`app-layout ${theme === 'dark' ? 'dark-theme' : ''}`}>
       {/* Left Sidebar Navigation */}
       <Sidebar
@@ -418,7 +421,7 @@ export default function App() {
           </div>
         )}
 
-        <div key={activeTab} className="view-transition-stage">
+        <MotionViewStage viewKey={activeTab}>
         {activeTab === 'dashboard' && (
           <DashboardView
             stats={dynamicMetrics.stats}
@@ -498,7 +501,7 @@ export default function App() {
             onImportData={handleImportData}
           />
         )}
-        </div>
+        </MotionViewStage>
       </div>
 
       {/* Modals */}
@@ -523,5 +526,6 @@ export default function App() {
         onUpdateExamSubjects={handleUpdateExamSubjects}
       />
     </div>
+    </MotionConfig>
   );
 }

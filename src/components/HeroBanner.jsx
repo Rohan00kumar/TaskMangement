@@ -1,5 +1,7 @@
 import React from 'react';
+import { motion } from 'framer-motion';
 import { GraduationCap, BookOpen, Code2 } from 'lucide-react';
+import { SPRING_GENTLE } from './ui/MotionPrimitives';
 
 export default function HeroBanner({
   userName = '',
@@ -9,7 +11,12 @@ export default function HeroBanner({
   onOpenGithub
 }) {
   return (
-    <div className="hero-welcome-banner">
+    <motion.div
+      className="hero-welcome-banner"
+      initial={{ opacity: 0, y: 12 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={SPRING_GENTLE}
+    >
       <div className="hero-banner-content">
         <span className="hero-tag">
           {githubLogin ? `GITHUB CONNECTED (@${githubLogin})` : 'OVERVIEW'}
@@ -73,40 +80,40 @@ export default function HeroBanner({
           fill="none"
           xmlns="http://www.w3.org/2000/svg"
         >
-          <rect x="75" y="15" width="135" height="105" rx="10" fill="#FFFFFF" stroke="#BAE6FD" strokeWidth="2" />
-          <rect x="75" y="15" width="135" height="24" rx="10" fill="#E0F2FE" />
-          <circle cx="90" cy="27" r="3.5" fill="#FFFFFF" />
-          <circle cx="102" cy="27" r="3.5" fill="#FFFFFF" />
-          <circle cx="114" cy="27" r="3.5" fill="#FFFFFF" />
+          <rect x="75" y="15" width="135" height="105" rx="10" fill="#FFFFFF" stroke="#D5DCFF" strokeWidth="2" />
+          <rect x="75" y="15" width="135" height="24" rx="10" fill="#EBEEFF" />
+          <circle cx="90" cy="27" r="3.5" fill="#2B3AE0" />
+          <circle cx="102" cy="27" r="3.5" fill="#FFA1F5" />
+          <circle cx="114" cy="27" r="3.5" fill="#F97316" />
 
-          <rect x="85" y="47" width="18" height="15" rx="3" fill="#D1FAE5" />
-          <rect x="108" y="47" width="18" height="15" rx="3" fill="#FFEDD5" />
-          <rect x="131" y="47" width="18" height="15" rx="3" fill="#C7D2FE" />
+          <rect x="85" y="47" width="18" height="15" rx="3" fill="#FFF0FD" />
+          <rect x="108" y="47" width="18" height="15" rx="3" fill="#FFF3E8" />
+          <rect x="131" y="47" width="18" height="15" rx="3" fill="#EBEEFF" />
           <rect x="154" y="47" width="18" height="15" rx="3" fill="#D1FAE5" />
           <path d="M158 54.5L161.5 58L168 51.5" stroke="#065F46" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
 
-          <rect x="85" y="68" width="18" height="15" rx="3" fill="#E0E7FF" />
-          <rect x="108" y="68" width="18" height="15" rx="3" fill="#3B5BDB" />
-          <rect x="131" y="68" width="18" height="15" rx="3" fill="#BAE6FD" />
-          <rect x="154" y="68" width="18" height="15" rx="3" fill="#FED7AA" />
+          <rect x="85" y="68" width="18" height="15" rx="3" fill="#FFA1F5" />
+          <rect x="108" y="68" width="18" height="15" rx="3" fill="#2B3AE0" />
+          <rect x="131" y="68" width="18" height="15" rx="3" fill="#FED7AA" />
+          <rect x="154" y="68" width="18" height="15" rx="3" fill="#F97316" />
 
-          <rect x="85" y="89" width="18" height="15" rx="3" fill="#E0F2FE" />
+          <rect x="85" y="89" width="18" height="15" rx="3" fill="#EBEEFF" />
           <rect x="108" y="89" width="18" height="15" rx="3" fill="#A7F3D0" />
-          <rect x="131" y="89" width="18" height="15" rx="3" fill="#C7D2FE" />
-          <rect x="154" y="89" width="18" height="15" rx="3" fill="#D1FAE5" />
+          <rect x="131" y="89" width="18" height="15" rx="3" fill="#FFD6FA" />
+          <rect x="154" y="89" width="18" height="15" rx="3" fill="#FFF3E8" />
 
-          <rect x="25" y="40" width="55" height="75" rx="8" fill="#FFFFFF" stroke="#C7D2FE" strokeWidth="2" />
-          <circle cx="40" cy="55" r="4" fill="#D1FAE5" stroke="#065F46" strokeWidth="1.2" />
+          <rect x="25" y="40" width="55" height="75" rx="8" fill="#FFFFFF" stroke="#FFA1F5" strokeWidth="2" />
+          <circle cx="40" cy="55" r="4" fill="#FFA1F5" stroke="#A21CAF" strokeWidth="1.2" />
           <line x1="48" y1="55" x2="70" y2="55" stroke="#0F172A" strokeWidth="2.5" strokeLinecap="round" />
-          <circle cx="40" cy="72" r="4" fill="#3B5BDB" />
+          <circle cx="40" cy="72" r="4" fill="#2B3AE0" />
           <line x1="48" y1="72" x2="68" y2="72" stroke="#64748B" strokeWidth="2.5" strokeLinecap="round" />
-          <circle cx="40" cy="89" r="4" fill="#0EA5E9" />
+          <circle cx="40" cy="89" r="4" fill="#F97316" />
           <line x1="48" y1="89" x2="65" y2="89" stroke="#64748B" strokeWidth="2.5" strokeLinecap="round" />
 
-          <rect x="195" y="60" width="14" height="42" rx="4" transform="rotate(-30 195 60)" fill="#3B5BDB" />
-          <path d="M216 48L220 55L213 58Z" fill="#0EA5E9" />
+          <rect x="195" y="60" width="14" height="42" rx="4" transform="rotate(-30 195 60)" fill="#2B3AE0" />
+          <path d="M216 48L220 55L213 58Z" fill="#F97316" />
         </svg>
       </div>
-    </div>
+    </motion.div>
   );
 }

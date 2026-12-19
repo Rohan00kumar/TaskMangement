@@ -66,7 +66,9 @@ export default function DashboardView({
           onJumpToToday={onJumpToToday}
           onJumpToDate={onJumpToDate}
           exams={exams}
+          milestones={upcomingTimeline}
           onViewExam={onViewExam}
+          onToggleMilestone={onToggleTimelineEvent}
         />
         <UpcomingTimeline
           events={upcomingTimeline}

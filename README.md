@@ -9,7 +9,7 @@
 
 It features full **Light & Dark mode**, a dynamic interactive calendar with real-time countdowns, local-first workspace persistence with JSON backup/restore, and pre-configured **Vercel** static SPA deployment.
 
-> **Architecture Note:** PathFlow currently runs entirely in the browser with `localStorage` persistence (`pathflow_workspace_v7`, `pathflow_repo_study_v1`, `pathflow_theme_mode`, `pathflow_sidebar_collapsed`) and direct GitHub REST API v3 calls. There is no server backend or database in this repository.
+> **Architecture Note:** PathFlow currently runs entirely in the browser with `localStorage` persistence (`pathflow_workspace_v8`, `pathflow_repo_study_v1`, `pathflow_theme_mode`, `pathflow_sidebar_collapsed`) and direct GitHub REST API v3 calls. There is no server backend or database in this repository.
 
 ---
 
@@ -19,8 +19,8 @@ It features full **Light & Dark mode**, a dynamic interactive calendar with real
 - **Settings Theme Selector**: Visual theme preview cards in `SettingsView`.
 - **Persistent Preference**: Saved to `localStorage` (`pathflow_theme_mode`).
 - **Custom Tuned Palettes**:
-  - **Light Mode**: Calm alabaster, deep indigo & botanical teal (`#F5F7FA` background, `#FFFFFF` cards, `#3B5BDB` primary).
-  - **Dark Mode**: Tranquil midnight slate (`#090E1A` background, `#111827` cards, `#748FFC` primary).
+  - **Light Mode**: Solid royal indigo, orchid pink (`#FFA1F5`), & vibrant orange (`#F97316`) on crisp alabaster (`#F4F5FB` background, `#FFFFFF` cards, `#2B3AE0` primary).
+  - **Dark Mode**: Royal midnight slate (`#090D1C` background, `#11162B` cards, `#7082FF` primary, `#FFA1F5` orchid pink, `#FB923C` orange).
 
 ---
 
@@ -28,7 +28,7 @@ It features full **Light & Dark mode**, a dynamic interactive calendar with real
 
 - **Local Timezone Date Calculations**: Local `YYYY-MM-DD` parsing and countdowns down to the second (`dateUtils.js`).
 - **Interactive Month Navigation**: Previous/Next month controls and a `Today` jump button in `CalendarCard` and `Header`.
-- **Milestone & Exam Indicators**: Colored dots on days with scheduled exams or registration deadlines, plus quick-jump pills for upcoming key dates.
+- **Color-Coded Calendar Dates**: Visual cell & dot color-coding for `Exam` (Royal Blue), `Reg End` (Orange), `Reg Open` (`#FFA1F5` Pink), and `Milestone` (Emerald), with an inline legend and animated month transitions via `framer-motion`.
 - **Date-Pinned & Daily Milestones**: Filterable timeline supporting both daily focus blocks and date-specific milestones.
 
 ---
@@ -39,7 +39,7 @@ It features full **Light & Dark mode**, a dynamic interactive calendar with real
 - **4 Exam Categories**: `Technical`, `Non Technical`, `PSU`, and `Offcampus`.
 - **Registration & Countdown Tracking**: Live registration window states (`open`, `upcoming`, `completed`, `closed`) and exam day countdowns.
 - **Exam Detail Bento View (`ExamDetailView`)**: Schedule & countdowns, pattern & marking scheme, cutoff vs. target margin, and interactive category-grouped syllabus status toggles.
-- **Syllabus & Topic Manager (`SubjectManagerModal`)**: Built-in presets (GATE CS, ISRO CS, SSC CGL, UPSC CSE Prelims, TCS NQT), category quick-picks, custom topics, 100% weight balancing, and JSON import.
+- **Syllabus & Topic Manager (`SubjectManagerModal`)**: Built-in presets (GATE CS, ISRO CS, SSC CGL, UPSC CSE Prelims, TCS NQT), category quick-picks, custom topics, and per-topic **Number of Questions & Marks** tracking.
 - **Dual View Switcher**: Grid Cards view and Comparative Matrix Table view.
 
 ### 2. Courses, Roadmaps & Study Notes (`CoursesView`)

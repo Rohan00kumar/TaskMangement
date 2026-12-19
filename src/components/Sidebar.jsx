@@ -1,4 +1,6 @@
 import React, { useState, useEffect } from 'react';
+import { motion } from 'framer-motion';
+import { SPRING_SNAPPY } from './ui/MotionPrimitives';
 import {
   LayoutDashboard,
   GraduationCap,
@@ -185,6 +187,13 @@ export default function Sidebar({
                   if (onCloseMobile) onCloseMobile();
                 }}
               >
+                {isActive && (
+                  <motion.span
+                    layoutId="sidebar-active-pill"
+                    className="nav-active-pill-bg"
+                    transition={SPRING_SNAPPY}
+                  />
+                )}
                 <Icon size={18} className="nav-icon" />
                 {!effectiveCollapsed && <span className="nav-item-label">{item.label}</span>}
                 {!effectiveCollapsed && hasBadge && (

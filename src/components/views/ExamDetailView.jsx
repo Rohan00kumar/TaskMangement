@@ -55,10 +55,12 @@ export default function ExamDetailView({
   const targetBuffer = (exam.targetMarks || 0) - (exam.cutoffMarks || 0);
 
   const subjects = exam.subjects || [];
-  const totalWeight = subjects.reduce((sum, s) => sum + (Number(s.weightage) || 0), 0);
+  const totalQuestions = subjects.reduce((sum, s) => sum + (Number(s.questions) || 0), 0);
+  const totalSyllabusMarks = subjects.reduce((sum, s) => sum + (Number(s.marks) || 0), 0);
   const completedSubjects = subjects.filter((s) => s.status === 'completed');
   const completedCount = completedSubjects.length;
-  const completedWeight = completedSubjects.reduce((sum, s) => sum + (Number(s.weightage) || 0), 0);
+  const completedQuestions = completedSubjects.reduce((sum, s) => sum + (Number(s.questions) || 0), 0);
+  const completedMarks = completedSubjects.reduce((sum, s) => sum + (Number(s.marks) || 0), 0);
 
   const handleCycleTopicStatus = (subId) => {
     if (!onUpdateExamSubjects) return;
@@ -302,7 +304,7 @@ export default function ExamDetailView({
             <div className="pattern-spec-box">
               <span className="spec-label">SYLLABUS</span>
               <span className="spec-value" style={{ color: 'var(--primary)' }}>
-                {completedCount}/{subjects.length} ({completedWeight}%)
+                {completedCount}/{subjects.length} ({completedMarks}M)
               </span>
             </div>
           </div>
@@ -314,10 +316,10 @@ export default function ExamDetailView({
         <div className="exam-detail-syllabus-bar">
           <div>
             <h3 style={{ fontSize: '15px', fontWeight: '800', color: 'var(--text-dark)' }}>
-              Category-Wise Syllabus & Weightage
+              Category-Wise Syllabus (Questions & Marks)
             </h3>
             <span style={{ fontSize: '11.5px', color: 'var(--text-muted)' }}>
-              {completedCount}/{subjects.length} Topics Done | {completedWeight}% of {totalWeight}% Ready | Click status pill to update
+              {completedCount}/{subjects.length} Topics Done | {completedQuestions}/{totalQuestions} Qs | {completedMarks}/{totalSyllabusMarks} Marks Ready
             </span>
           </div>
 
@@ -369,7 +371,8 @@ export default function ExamDetailView({
 
         <div className="exam-detail-syllabus-grid">
           {Object.entries(categorizedSubjects).map(([categoryName, subList]) => {
-            const catTotalWeight = subList.reduce((sum, s) => sum + (Number(s.weightage) || 0), 0);
+            const catQuestions = subList.reduce((sum, s) => sum + (Number(s.questions) || 0), 0);
+            const catMarks = subList.reduce((sum, s) => sum + (Number(s.marks) || 0), 0);
             const catDone = subList.filter((s) => s.status === 'completed').length;
 
             return (
@@ -383,7 +386,7 @@ export default function ExamDetailView({
                     </span>
                   </div>
                   <span className="syllabus-category-weight-badge">
-                    {catTotalWeight}% Weight
+                    {catQuestions} Qs &bull; {catMarks} Marks
                   </span>
                 </div>
 
@@ -416,7 +419,9 @@ export default function ExamDetailView({
                           </span>
                         </div>
 
-                        <span className="minimal-weight-tag">{s.weightage}%</span>
+                        <span className="minimal-weight-tag">
+                          {s.questions || 0} Qs &bull; {s.marks || 0}M
+                        </span>
                       </div>
                     );
                   })}

@@ -3,7 +3,7 @@
 import { PERSONAL_SEED } from '../data/personalSeed.js';
 import { getSafeHttpUrl } from '../utils/urlUtils.js';
 
-export const STORAGE_KEY = 'pathflow_workspace_v7';
+export const STORAGE_KEY = 'pathflow_workspace_v8';
 export const THEME_KEY = 'pathflow_theme_mode';
 export const REPO_STUDY_KEY = 'pathflow_repo_study_v1';
 
@@ -16,7 +16,7 @@ function cloneSeed() {
 
 export function createEmptyWorkspace() {
   return {
-    version: 7,
+    version: 8,
     user: {
       name: 'Workspace',
       role: 'Exam & Course Tracker',
@@ -38,11 +38,17 @@ function sanitizeSubject(sub, idx) {
   if (!sub || typeof sub !== 'object') return null;
   const name = typeof sub.name === 'string' ? sub.name.trim() : '';
   if (!name) return null;
+  const hasQuestions = sub.questions !== undefined && sub.questions !== null && sub.questions !== '';
+  const hasMarks = sub.marks !== undefined && sub.marks !== null && sub.marks !== '';
+  const legacyWeight = Number(sub.weightage) || 0;
+  const questions = hasQuestions ? Math.max(0, Number(sub.questions) || 0) : legacyWeight;
+  const marks = hasMarks ? Math.max(0, Number(sub.marks) || 0) : legacyWeight;
   return {
     id: typeof sub.id === 'string' && sub.id.trim() ? sub.id : `sub-${Date.now()}-${idx}`,
     name,
     category: typeof sub.category === 'string' && sub.category.trim() ? sub.category : 'General',
-    weightage: Math.max(0, Math.min(100, Number(sub.weightage) || 0)),
+    questions,
+    marks,
     status: VALID_SUBJECT_STATUSES.has(sub.status) ? sub.status : 'to_study'
   };
 }
@@ -165,7 +171,7 @@ export function sanitizeWorkspace(raw) {
   const hasGithubObj = raw.github && typeof raw.github === 'object';
 
   return {
-    version: 7,
+    version: 8,
     user: {
       name: typeof raw.user?.name === 'string' && raw.user.name.trim() ? raw.user.name.trim() : PERSONAL_SEED.user.name,
       role: typeof raw.user?.role === 'string' && raw.user.role.trim() ? raw.user.role.trim() : PERSONAL_SEED.user.role,

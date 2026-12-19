@@ -1,6 +1,5 @@
 // Category-Driven Syllabus Taxonomy & Verified Open Exam Presets
-// Provides one-click subject choices (GK, GS, Aptitude, Quant, English, CS Subjects, etc.)
-// tailored dynamically to Technical, Non Technical, PSU, and Offcampus exams.
+// Uses Number of Questions & Marks per topic tailored to Technical, Non Technical, PSU, and Offcampus exams.
 
 export const EXAM_CATEGORIES = [
   { id: 'Technical', label: 'Technical', description: 'GATE, Engineering, Cloud & Technical Certifications' },
@@ -11,49 +10,49 @@ export const EXAM_CATEGORIES = [
 
 export const CATEGORY_SYLLABUS_CHOICES = {
   Technical: [
-    { name: 'Data Structures & Algorithms', category: 'CS Subjects', defaultWeightage: 16 },
-    { name: 'Operating Systems', category: 'CS Subjects', defaultWeightage: 12 },
-    { name: 'Database Management Systems (DBMS)', category: 'CS Subjects', defaultWeightage: 10 },
-    { name: 'Computer Networks', category: 'CS Subjects', defaultWeightage: 10 },
-    { name: 'Computer Organization & Architecture', category: 'CS Subjects', defaultWeightage: 8 },
-    { name: 'Theory of Computation', category: 'CS Subjects', defaultWeightage: 8 },
-    { name: 'Compiler Design', category: 'CS Subjects', defaultWeightage: 6 },
-    { name: 'Digital Logic', category: 'CS Subjects', defaultWeightage: 6 },
-    { name: 'System Design & OOPs', category: 'CS Subjects', defaultWeightage: 10 },
-    { name: 'Engineering Mathematics & Discrete', category: 'Engineering Mathematics', defaultWeightage: 14 },
-    { name: 'General Aptitude', category: 'Aptitude', defaultWeightage: 15 },
-    { name: 'Programming (C / Python / Java)', category: 'Programming', defaultWeightage: 12 }
+    { name: 'Data Structures & Algorithms', category: 'CS Subjects', defaultQuestions: 10, defaultMarks: 16 },
+    { name: 'Operating Systems', category: 'CS Subjects', defaultQuestions: 8, defaultMarks: 12 },
+    { name: 'Database Management Systems (DBMS)', category: 'CS Subjects', defaultQuestions: 7, defaultMarks: 10 },
+    { name: 'Computer Networks', category: 'CS Subjects', defaultQuestions: 7, defaultMarks: 10 },
+    { name: 'Computer Organization & Architecture', category: 'CS Subjects', defaultQuestions: 5, defaultMarks: 8 },
+    { name: 'Theory of Computation', category: 'CS Subjects', defaultQuestions: 5, defaultMarks: 8 },
+    { name: 'Compiler Design', category: 'CS Subjects', defaultQuestions: 4, defaultMarks: 6 },
+    { name: 'Digital Logic', category: 'CS Subjects', defaultQuestions: 4, defaultMarks: 6 },
+    { name: 'System Design & OOPs', category: 'CS Subjects', defaultQuestions: 6, defaultMarks: 10 },
+    { name: 'Engineering Mathematics & Discrete', category: 'Engineering Mathematics', defaultQuestions: 9, defaultMarks: 14 },
+    { name: 'General Aptitude', category: 'Aptitude', defaultQuestions: 10, defaultMarks: 15 },
+    { name: 'Programming (C / Python / Java)', category: 'Programming', defaultQuestions: 8, defaultMarks: 12 }
   ],
   'Non Technical': [
-    { name: 'General Knowledge (GK)', category: 'GK & Static', defaultWeightage: 20 },
-    { name: 'General Studies (GS)', category: 'GS (Polity, History, Geo, Eco)', defaultWeightage: 25 },
-    { name: 'Quantitative Aptitude (Quant)', category: 'Quant', defaultWeightage: 25 },
-    { name: 'General Aptitude & DI', category: 'Aptitude', defaultWeightage: 20 },
-    { name: 'Logical & Analytical Reasoning', category: 'Reasoning', defaultWeightage: 25 },
-    { name: 'English Comprehension & Grammar', category: 'English', defaultWeightage: 25 },
-    { name: 'Current Affairs', category: 'GK & Static', defaultWeightage: 15 },
-    { name: 'General Science (Physics, Chem, Bio)', category: 'GS (Polity, History, Geo, Eco)', defaultWeightage: 15 },
-    { name: 'Computer Awareness', category: 'CS Basics', defaultWeightage: 10 }
+    { name: 'General Knowledge (GK)', category: 'GK & Static', defaultQuestions: 25, defaultMarks: 50 },
+    { name: 'General Studies (GS)', category: 'GS (Polity, History, Geo, Eco)', defaultQuestions: 25, defaultMarks: 50 },
+    { name: 'Quantitative Aptitude (Quant)', category: 'Quant', defaultQuestions: 25, defaultMarks: 50 },
+    { name: 'General Aptitude & DI', category: 'Aptitude', defaultQuestions: 20, defaultMarks: 40 },
+    { name: 'Logical & Analytical Reasoning', category: 'Reasoning', defaultQuestions: 25, defaultMarks: 50 },
+    { name: 'English Comprehension & Grammar', category: 'English', defaultQuestions: 25, defaultMarks: 50 },
+    { name: 'Current Affairs', category: 'GK & Static', defaultQuestions: 15, defaultMarks: 30 },
+    { name: 'General Science (Physics, Chem, Bio)', category: 'GS (Polity, History, Geo, Eco)', defaultQuestions: 15, defaultMarks: 30 },
+    { name: 'Computer Awareness', category: 'CS Basics', defaultQuestions: 10, defaultMarks: 20 }
   ],
   PSU: [
-    { name: 'Data Structures & Algorithms', category: 'CS Subjects', defaultWeightage: 20 },
-    { name: 'Operating Systems', category: 'CS Subjects', defaultWeightage: 15 },
-    { name: 'Computer Architecture & Digital Logic', category: 'CS Subjects', defaultWeightage: 15 },
-    { name: 'DBMS & Computer Networks', category: 'CS Subjects', defaultWeightage: 15 },
-    { name: 'Theory of Computation & Compilers', category: 'CS Subjects', defaultWeightage: 12 },
-    { name: 'Engineering Mathematics', category: 'Engineering Mathematics', defaultWeightage: 13 },
-    { name: 'General Aptitude', category: 'Aptitude', defaultWeightage: 10 },
-    { name: 'Reasoning & Analytical Ability', category: 'Reasoning', defaultWeightage: 10 },
-    { name: 'Technical GK & Domain Awareness', category: 'GK & Static', defaultWeightage: 10 }
+    { name: 'Data Structures & Algorithms', category: 'CS Subjects', defaultQuestions: 20, defaultMarks: 40 },
+    { name: 'Operating Systems', category: 'CS Subjects', defaultQuestions: 15, defaultMarks: 30 },
+    { name: 'Computer Architecture & Digital Logic', category: 'CS Subjects', defaultQuestions: 15, defaultMarks: 30 },
+    { name: 'DBMS & Computer Networks', category: 'CS Subjects', defaultQuestions: 15, defaultMarks: 30 },
+    { name: 'Theory of Computation & Compilers', category: 'CS Subjects', defaultQuestions: 12, defaultMarks: 24 },
+    { name: 'Engineering Mathematics', category: 'Engineering Mathematics', defaultQuestions: 13, defaultMarks: 26 },
+    { name: 'General Aptitude', category: 'Aptitude', defaultQuestions: 10, defaultMarks: 20 },
+    { name: 'Reasoning & Analytical Ability', category: 'Reasoning', defaultQuestions: 10, defaultMarks: 20 },
+    { name: 'Technical GK & Domain Awareness', category: 'GK & Static', defaultQuestions: 10, defaultMarks: 20 }
   ],
   Offcampus: [
-    { name: 'DSA & Competitive Coding', category: 'CS Subjects', defaultWeightage: 35 },
-    { name: 'CS Fundamentals (OS, DBMS, CN, OOPs)', category: 'CS Subjects', defaultWeightage: 20 },
-    { name: 'System Design & Problem Solving', category: 'CS Subjects', defaultWeightage: 15 },
-    { name: 'Quantitative Aptitude (Quant)', category: 'Quant', defaultWeightage: 20 },
-    { name: 'Logical & Inductive Reasoning', category: 'Reasoning', defaultWeightage: 15 },
-    { name: 'English & Verbal Ability', category: 'English', defaultWeightage: 15 },
-    { name: 'Aptitude & Data Interpretation', category: 'Aptitude', defaultWeightage: 15 }
+    { name: 'DSA & Competitive Coding', category: 'CS Subjects', defaultQuestions: 2, defaultMarks: 35 },
+    { name: 'CS Fundamentals (OS, DBMS, CN, OOPs)', category: 'CS Subjects', defaultQuestions: 20, defaultMarks: 20 },
+    { name: 'System Design & Problem Solving', category: 'CS Subjects', defaultQuestions: 15, defaultMarks: 15 },
+    { name: 'Quantitative Aptitude (Quant)', category: 'Quant', defaultQuestions: 25, defaultMarks: 25 },
+    { name: 'Logical & Inductive Reasoning', category: 'Reasoning', defaultQuestions: 25, defaultMarks: 25 },
+    { name: 'English & Verbal Ability', category: 'English', defaultQuestions: 15, defaultMarks: 15 },
+    { name: 'Aptitude & Data Interpretation', category: 'Aptitude', defaultQuestions: 15, defaultMarks: 15 }
   ]
 };
 
@@ -86,14 +85,14 @@ export const OPEN_SYLLABUS_PRESETS = [
     cutoffMarks: 28.5,
     targetMarks: 75,
     subjects: [
-      { id: 'gcs-1', name: 'Data Structures & Algorithms', category: 'CS Subjects', weightage: 16, status: 'to_study' },
-      { id: 'gcs-2', name: 'Operating Systems', category: 'CS Subjects', weightage: 12, status: 'to_study' },
-      { id: 'gcs-3', name: 'Computer Networks', category: 'CS Subjects', weightage: 11, status: 'to_study' },
-      { id: 'gcs-4', name: 'Database Management Systems (DBMS)', category: 'CS Subjects', weightage: 10, status: 'to_study' },
-      { id: 'gcs-5', name: 'Theory of Computation & Compiler Design', category: 'CS Subjects', weightage: 15, status: 'to_study' },
-      { id: 'gcs-6', name: 'Computer Organization & Digital Logic', category: 'CS Subjects', weightage: 8, status: 'to_study' },
-      { id: 'gcs-7', name: 'Engineering Mathematics & Discrete', category: 'Engineering Mathematics', weightage: 13, status: 'to_study' },
-      { id: 'gcs-8', name: 'General Aptitude', category: 'Aptitude', weightage: 15, status: 'to_study' }
+      { id: 'gcs-1', name: 'Data Structures & Algorithms', category: 'CS Subjects', questions: 10, marks: 16, status: 'to_study' },
+      { id: 'gcs-2', name: 'Operating Systems', category: 'CS Subjects', questions: 8, marks: 12, status: 'to_study' },
+      { id: 'gcs-3', name: 'Computer Networks', category: 'CS Subjects', questions: 7, marks: 11, status: 'to_study' },
+      { id: 'gcs-4', name: 'Database Management Systems (DBMS)', category: 'CS Subjects', questions: 7, marks: 10, status: 'to_study' },
+      { id: 'gcs-5', name: 'Theory of Computation & Compiler Design', category: 'CS Subjects', questions: 9, marks: 15, status: 'to_study' },
+      { id: 'gcs-6', name: 'Computer Organization & Digital Logic', category: 'CS Subjects', questions: 5, marks: 8, status: 'to_study' },
+      { id: 'gcs-7', name: 'Engineering Mathematics & Discrete', category: 'Engineering Mathematics', questions: 9, marks: 13, status: 'to_study' },
+      { id: 'gcs-8', name: 'General Aptitude', category: 'Aptitude', questions: 10, marks: 15, status: 'to_study' }
     ]
   },
   {
@@ -111,12 +110,12 @@ export const OPEN_SYLLABUS_PRESETS = [
     cutoffMarks: 68,
     targetMarks: 85,
     subjects: [
-      { id: 'isro-1', name: 'Data Structures & Algorithms', category: 'CS Subjects', weightage: 25, status: 'to_study' },
-      { id: 'isro-2', name: 'Computer Architecture & Organization', category: 'CS Subjects', weightage: 18, status: 'to_study' },
-      { id: 'isro-3', name: 'Operating Systems', category: 'CS Subjects', weightage: 16, status: 'to_study' },
-      { id: 'isro-4', name: 'DBMS & Computer Networks', category: 'CS Subjects', weightage: 12, status: 'to_study' },
-      { id: 'isro-5', name: 'Engineering Mathematics & Discrete', category: 'Engineering Mathematics', weightage: 9, status: 'to_study' },
-      { id: 'isro-6', name: 'General Aptitude & Reasoning', category: 'Aptitude', weightage: 20, status: 'to_study' }
+      { id: 'isro-1', name: 'Data Structures & Algorithms', category: 'CS Subjects', questions: 20, marks: 25, status: 'to_study' },
+      { id: 'isro-2', name: 'Computer Architecture & Organization', category: 'CS Subjects', questions: 14, marks: 18, status: 'to_study' },
+      { id: 'isro-3', name: 'Operating Systems', category: 'CS Subjects', questions: 13, marks: 16, status: 'to_study' },
+      { id: 'isro-4', name: 'DBMS & Computer Networks', category: 'CS Subjects', questions: 10, marks: 12, status: 'to_study' },
+      { id: 'isro-5', name: 'Engineering Mathematics & Discrete', category: 'Engineering Mathematics', questions: 7, marks: 9, status: 'to_study' },
+      { id: 'isro-6', name: 'General Aptitude & Reasoning', category: 'Aptitude', questions: 16, marks: 20, status: 'to_study' }
     ]
   },
   {
@@ -134,10 +133,10 @@ export const OPEN_SYLLABUS_PRESETS = [
     cutoffMarks: 135,
     targetMarks: 165,
     subjects: [
-      { id: 'ssc-1', name: 'Quantitative Aptitude (Quant)', category: 'Quant', weightage: 25, status: 'to_study' },
-      { id: 'ssc-2', name: 'Logical & Analytical Reasoning', category: 'Reasoning', weightage: 25, status: 'to_study' },
-      { id: 'ssc-3', name: 'English Comprehension & Grammar', category: 'English', weightage: 25, status: 'to_study' },
-      { id: 'ssc-4', name: 'General Knowledge (GK) & GS', category: 'GK & Static', weightage: 25, status: 'to_study' }
+      { id: 'ssc-1', name: 'Quantitative Aptitude (Quant)', category: 'Quant', questions: 25, marks: 50, status: 'to_study' },
+      { id: 'ssc-2', name: 'Logical & Analytical Reasoning', category: 'Reasoning', questions: 25, marks: 50, status: 'to_study' },
+      { id: 'ssc-3', name: 'English Comprehension & Grammar', category: 'English', questions: 25, marks: 50, status: 'to_study' },
+      { id: 'ssc-4', name: 'General Knowledge (GK) & GS', category: 'GK & Static', questions: 25, marks: 50, status: 'to_study' }
     ]
   },
   {
@@ -155,10 +154,10 @@ export const OPEN_SYLLABUS_PRESETS = [
     cutoffMarks: 88.5,
     targetMarks: 115,
     subjects: [
-      { id: 'upsc-1', name: 'General Studies (GS) - Polity & Economy', category: 'GS (Polity, History, Geo, Eco)', weightage: 35, status: 'to_study' },
-      { id: 'upsc-2', name: 'General Studies (GS) - History & Geography', category: 'GS (Polity, History, Geo, Eco)', weightage: 25, status: 'to_study' },
-      { id: 'upsc-3', name: 'Current Affairs & General Knowledge (GK)', category: 'GK & Static', weightage: 15, status: 'to_study' },
-      { id: 'upsc-4', name: 'CSAT Aptitude, Reasoning & English', category: 'Aptitude', weightage: 25, status: 'to_study' }
+      { id: 'upsc-1', name: 'General Studies (GS) - Polity & Economy', category: 'GS (Polity, History, Geo, Eco)', questions: 45, marks: 90, status: 'to_study' },
+      { id: 'upsc-2', name: 'General Studies (GS) - History & Geography', category: 'GS (Polity, History, Geo, Eco)', questions: 35, marks: 70, status: 'to_study' },
+      { id: 'upsc-3', name: 'Current Affairs & General Knowledge (GK)', category: 'GK & Static', questions: 20, marks: 40, status: 'to_study' },
+      { id: 'upsc-4', name: 'CSAT Aptitude, Reasoning & English', category: 'Aptitude', questions: 80, marks: 200, status: 'to_study' }
     ]
   },
   {
@@ -176,10 +175,10 @@ export const OPEN_SYLLABUS_PRESETS = [
     cutoffMarks: 65,
     targetMarks: 88,
     subjects: [
-      { id: 'tcs-1', name: 'DSA & Competitive Coding', category: 'CS Subjects', weightage: 35, status: 'to_study' },
-      { id: 'tcs-2', name: 'Quantitative Aptitude (Quant)', category: 'Quant', weightage: 25, status: 'to_study' },
-      { id: 'tcs-3', name: 'Logical & Inductive Reasoning', category: 'Reasoning', weightage: 25, status: 'to_study' },
-      { id: 'tcs-4', name: 'English & Verbal Ability', category: 'English', weightage: 15, status: 'to_study' }
+      { id: 'tcs-1', name: 'DSA & Competitive Coding', category: 'CS Subjects', questions: 2, marks: 35, status: 'to_study' },
+      { id: 'tcs-2', name: 'Quantitative Aptitude (Quant)', category: 'Quant', questions: 26, marks: 25, status: 'to_study' },
+      { id: 'tcs-3', name: 'Logical & Inductive Reasoning', category: 'Reasoning', questions: 30, marks: 25, status: 'to_study' },
+      { id: 'tcs-4', name: 'English & Verbal Ability', category: 'English', questions: 26, marks: 15, status: 'to_study' }
     ]
   }
 ];

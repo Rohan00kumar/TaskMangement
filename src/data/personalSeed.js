@@ -46,10 +46,10 @@ export const PERSONAL_SEED = {
       },
       websiteUrl: 'https://afcat.cdac.in',
       subjects: [
-        { id: 'afcat-1', name: 'General Awareness (GK & Static)', category: 'GK & Static', weightage: 25, status: 'in_progress' },
-        { id: 'afcat-2', name: 'Verbal Ability in English', category: 'English', weightage: 25, status: 'completed' },
-        { id: 'afcat-3', name: 'Numerical Ability (Quant)', category: 'Quant', weightage: 20, status: 'in_progress' },
-        { id: 'afcat-4', name: 'Reasoning & Military Aptitude', category: 'Reasoning', weightage: 30, status: 'in_progress' }
+        { id: 'afcat-1', name: 'General Awareness (GK & Static)', category: 'GK & Static', questions: 25, marks: 75, status: 'in_progress' },
+        { id: 'afcat-2', name: 'Verbal Ability in English', category: 'English', questions: 25, marks: 75, status: 'completed' },
+        { id: 'afcat-3', name: 'Numerical Ability (Quant)', category: 'Quant', questions: 20, marks: 60, status: 'in_progress' },
+        { id: 'afcat-4', name: 'Reasoning & Military Aptitude', category: 'Reasoning', questions: 30, marks: 90, status: 'in_progress' }
       ]
     },
     {
@@ -74,11 +74,11 @@ export const PERSONAL_SEED = {
       },
       websiteUrl: 'https://barcocesexam.in',
       subjects: [
-        { id: 'barc-1', name: 'Algorithms & Data Structures', category: 'CS Subjects', weightage: 25, status: 'in_progress' },
-        { id: 'barc-2', name: 'Operating Systems & Computer Architecture', category: 'CS Subjects', weightage: 25, status: 'in_progress' },
-        { id: 'barc-3', name: 'DBMS & Computer Networks', category: 'CS Subjects', weightage: 20, status: 'to_study' },
-        { id: 'barc-4', name: 'Theory of Computation & Compilers', category: 'CS Subjects', weightage: 15, status: 'to_study' },
-        { id: 'barc-5', name: 'Engineering Mathematics & Discrete', category: 'Engineering Mathematics', weightage: 15, status: 'completed' }
+        { id: 'barc-1', name: 'Algorithms & Data Structures', category: 'CS Subjects', questions: 25, marks: 75, status: 'in_progress' },
+        { id: 'barc-2', name: 'Operating Systems & Computer Architecture', category: 'CS Subjects', questions: 25, marks: 75, status: 'in_progress' },
+        { id: 'barc-3', name: 'DBMS & Computer Networks', category: 'CS Subjects', questions: 20, marks: 60, status: 'to_study' },
+        { id: 'barc-4', name: 'Theory of Computation & Compilers', category: 'CS Subjects', questions: 15, marks: 45, status: 'to_study' },
+        { id: 'barc-5', name: 'Engineering Mathematics & Discrete', category: 'Engineering Mathematics', questions: 15, marks: 45, status: 'completed' }
       ]
     },
     {
@@ -103,10 +103,10 @@ export const PERSONAL_SEED = {
       },
       websiteUrl: 'https://careers.bhel.in',
       subjects: [
-        { id: 'bhel-1', name: 'Core CS Subjects (DSA, OS, DBMS, CN, COA)', category: 'CS Subjects', weightage: 50, status: 'in_progress' },
-        { id: 'bhel-2', name: 'Reasoning & Analytical Ability', category: 'Reasoning', weightage: 20, status: 'completed' },
-        { id: 'bhel-3', name: 'General Knowledge (GK)', category: 'GK & Static', weightage: 15, status: 'in_progress' },
-        { id: 'bhel-4', name: 'General English', category: 'English', weightage: 15, status: 'completed' }
+        { id: 'bhel-1', name: 'Core CS Subjects (DSA, OS, DBMS, CN, COA)', category: 'CS Subjects', questions: 120, marks: 120, status: 'in_progress' },
+        { id: 'bhel-2', name: 'Reasoning & Analytical Ability', category: 'Reasoning', questions: 50, marks: 50, status: 'completed' },
+        { id: 'bhel-3', name: 'General Knowledge (GK)', category: 'GK & Static', questions: 35, marks: 35, status: 'in_progress' },
+        { id: 'bhel-4', name: 'General English', category: 'English', questions: 35, marks: 35, status: 'completed' }
       ]
     },
     {
@@ -131,10 +131,10 @@ export const PERSONAL_SEED = {
       },
       websiteUrl: 'https://asrb.org.in',
       subjects: [
-        { id: 'icar-1', name: 'Data Structures, DBMS & OS', category: 'CS Subjects', weightage: 45, status: 'in_progress' },
-        { id: 'icar-2', name: 'Computer Networks & Software Engineering', category: 'CS Subjects', weightage: 25, status: 'to_study' },
-        { id: 'icar-3', name: 'Statistical Computing, AI & ML', category: 'Programming', weightage: 20, status: 'in_progress' },
-        { id: 'icar-4', name: 'Research & Quantitative Aptitude', category: 'Aptitude', weightage: 10, status: 'completed' }
+        { id: 'icar-1', name: 'Data Structures, DBMS & OS', category: 'CS Subjects', questions: 65, marks: 65, status: 'in_progress' },
+        { id: 'icar-2', name: 'Computer Networks & Software Engineering', category: 'CS Subjects', questions: 40, marks: 40, status: 'to_study' },
+        { id: 'icar-3', name: 'Statistical Computing, AI & ML', category: 'Programming', questions: 30, marks: 30, status: 'in_progress' },
+        { id: 'icar-4', name: 'Research & Quantitative Aptitude', category: 'Aptitude', questions: 15, marks: 15, status: 'completed' }
       ]
     },
     {
@@ -159,9 +159,9 @@ export const PERSONAL_SEED = {
       },
       websiteUrl: 'https://upsc.gov.in',
       subjects: [
-        { id: 'cds-1', name: 'English Comprehension & Grammar', category: 'English', weightage: 33, status: 'in_progress' },
-        { id: 'cds-2', name: 'General Knowledge & General Studies (GS)', category: 'GS (Polity, History, Geo, Eco)', weightage: 33, status: 'in_progress' },
-        { id: 'cds-3', name: 'Elementary Mathematics (Quant)', category: 'Quant', weightage: 34, status: 'in_progress' }
+        { id: 'cds-1', name: 'English Comprehension & Grammar', category: 'English', questions: 120, marks: 100, status: 'in_progress' },
+        { id: 'cds-2', name: 'General Knowledge & General Studies (GS)', category: 'GS (Polity, History, Geo, Eco)', questions: 120, marks: 100, status: 'in_progress' },
+        { id: 'cds-3', name: 'Elementary Mathematics (Quant)', category: 'Quant', questions: 100, marks: 100, status: 'in_progress' }
       ]
     },
     {
@@ -186,10 +186,10 @@ export const PERSONAL_SEED = {
       },
       websiteUrl: 'https://upsc.gov.in',
       subjects: [
-        { id: 'capf-1', name: 'General Studies (Polity, History, Geo, Economy, Science)', category: 'GS (Polity, History, Geo, Eco)', weightage: 40, status: 'to_study' },
-        { id: 'capf-2', name: 'General Mental Ability & Quant', category: 'Aptitude', weightage: 20, status: 'to_study' },
-        { id: 'capf-3', name: 'Current Affairs & National Security GK', category: 'GK & Static', weightage: 15, status: 'in_progress' },
-        { id: 'capf-4', name: 'Essay, Precis & English Comprehension (Paper II)', category: 'English', weightage: 25, status: 'to_study' }
+        { id: 'capf-1', name: 'General Studies (Polity, History, Geo, Economy, Science)', category: 'GS (Polity, History, Geo, Eco)', questions: 85, marks: 170, status: 'to_study' },
+        { id: 'capf-2', name: 'General Mental Ability & Quant', category: 'Aptitude', questions: 25, marks: 50, status: 'to_study' },
+        { id: 'capf-3', name: 'Current Affairs & National Security GK', category: 'GK & Static', questions: 15, marks: 30, status: 'in_progress' },
+        { id: 'capf-4', name: 'Essay, Precis & English Comprehension (Paper II)', category: 'English', questions: 6, marks: 200, status: 'to_study' }
       ]
     },
     {
@@ -214,10 +214,10 @@ export const PERSONAL_SEED = {
       },
       websiteUrl: 'https://ugcnet.nta.ac.in',
       subjects: [
-        { id: 'net-1', name: 'Discrete Structures, Algorithms & Programming', category: 'CS Subjects', weightage: 25, status: 'completed' },
-        { id: 'net-2', name: 'OS, COA, DBMS & Computer Networks', category: 'CS Subjects', weightage: 25, status: 'completed' },
-        { id: 'net-3', name: 'TOC, Compilers, Software Engg & AI', category: 'CS Subjects', weightage: 17, status: 'in_progress' },
-        { id: 'net-4', name: 'Teaching & Research Aptitude (Paper I)', category: 'Aptitude', weightage: 33, status: 'completed' }
+        { id: 'net-1', name: 'Discrete Structures, Algorithms & Programming', category: 'CS Subjects', questions: 38, marks: 76, status: 'completed' },
+        { id: 'net-2', name: 'OS, COA, DBMS & Computer Networks', category: 'CS Subjects', questions: 37, marks: 74, status: 'completed' },
+        { id: 'net-3', name: 'TOC, Compilers, Software Engg & AI', category: 'CS Subjects', questions: 25, marks: 50, status: 'in_progress' },
+        { id: 'net-4', name: 'Teaching & Research Aptitude (Paper I)', category: 'Aptitude', questions: 50, marks: 100, status: 'completed' }
       ]
     },
     {
@@ -242,11 +242,11 @@ export const PERSONAL_SEED = {
       },
       websiteUrl: 'https://www.aai.aero/en/careers/recruitment',
       subjects: [
-        { id: 'atc-1', name: 'Mathematics & Physics (Part B)', category: 'Engineering Mathematics', weightage: 50, status: 'to_study' },
-        { id: 'atc-2', name: 'English Language', category: 'English', weightage: 17, status: 'in_progress' },
-        { id: 'atc-3', name: 'General Intelligence & Reasoning', category: 'Reasoning', weightage: 12, status: 'in_progress' },
-        { id: 'atc-4', name: 'Numerical Aptitude (Quant)', category: 'Quant', weightage: 13, status: 'in_progress' },
-        { id: 'atc-5', name: 'General Knowledge (GK)', category: 'GK & Static', weightage: 8, status: 'to_study' }
+        { id: 'atc-1', name: 'Mathematics & Physics (Part B)', category: 'Engineering Mathematics', questions: 60, marks: 60, status: 'to_study' },
+        { id: 'atc-2', name: 'English Language', category: 'English', questions: 20, marks: 20, status: 'in_progress' },
+        { id: 'atc-3', name: 'General Intelligence & Reasoning', category: 'Reasoning', questions: 15, marks: 15, status: 'in_progress' },
+        { id: 'atc-4', name: 'Numerical Aptitude (Quant)', category: 'Quant', questions: 15, marks: 15, status: 'in_progress' },
+        { id: 'atc-5', name: 'General Knowledge (GK)', category: 'GK & Static', questions: 10, marks: 10, status: 'to_study' }
       ]
     },
     {
@@ -271,10 +271,10 @@ export const PERSONAL_SEED = {
       },
       websiteUrl: 'https://www.sebi.gov.in',
       subjects: [
-        { id: 'sebi-1', name: 'IT Systems, DBMS, Networking & Coding (Stream)', category: 'CS Subjects', weightage: 50, status: 'in_progress' },
-        { id: 'sebi-2', name: 'Quantitative Aptitude (Quant)', category: 'Quant', weightage: 15, status: 'in_progress' },
-        { id: 'sebi-3', name: 'Reasoning Ability', category: 'Reasoning', weightage: 15, status: 'in_progress' },
-        { id: 'sebi-4', name: 'English & General Awareness (Finance GK)', category: 'GK & Static', weightage: 20, status: 'to_study' }
+        { id: 'sebi-1', name: 'IT Systems, DBMS, Networking & Coding (Stream)', category: 'CS Subjects', questions: 50, marks: 100, status: 'in_progress' },
+        { id: 'sebi-2', name: 'Quantitative Aptitude (Quant)', category: 'Quant', questions: 25, marks: 30, status: 'in_progress' },
+        { id: 'sebi-3', name: 'Reasoning Ability', category: 'Reasoning', questions: 25, marks: 30, status: 'in_progress' },
+        { id: 'sebi-4', name: 'English & General Awareness (Finance GK)', category: 'GK & Static', questions: 30, marks: 40, status: 'to_study' }
       ]
     },
     {
@@ -299,10 +299,10 @@ export const PERSONAL_SEED = {
       },
       websiteUrl: 'https://www.ibps.in',
       subjects: [
-        { id: 'ibps-1', name: 'IT Professional Knowledge (DBMS, CN, OS, Security)', category: 'CS Subjects', weightage: 40, status: 'in_progress' },
-        { id: 'ibps-2', name: 'Quantitative Aptitude & Data Interpretation', category: 'Quant', weightage: 20, status: 'in_progress' },
-        { id: 'ibps-3', name: 'Reasoning & Puzzles', category: 'Reasoning', weightage: 20, status: 'in_progress' },
-        { id: 'ibps-4', name: 'English Comprehension & Banking GK', category: 'English', weightage: 20, status: 'in_progress' }
+        { id: 'ibps-1', name: 'IT Professional Knowledge (DBMS, CN, OS, Security)', category: 'CS Subjects', questions: 60, marks: 60, status: 'in_progress' },
+        { id: 'ibps-2', name: 'Quantitative Aptitude & Data Interpretation', category: 'Quant', questions: 35, marks: 25, status: 'in_progress' },
+        { id: 'ibps-3', name: 'Reasoning & Puzzles', category: 'Reasoning', questions: 35, marks: 25, status: 'in_progress' },
+        { id: 'ibps-4', name: 'English Comprehension & Banking GK', category: 'English', questions: 30, marks: 15, status: 'in_progress' }
       ]
     },
     {
@@ -327,11 +327,11 @@ export const PERSONAL_SEED = {
       },
       websiteUrl: 'https://www.mha.gov.in',
       subjects: [
-        { id: 'ib-1', name: 'Current Affairs & General Awareness (GK)', category: 'GK & Static', weightage: 20, status: 'in_progress' },
-        { id: 'ib-2', name: 'General Studies (Polity, History, Geo, Economy)', category: 'GS (Polity, History, Geo, Eco)', weightage: 20, status: 'to_study' },
-        { id: 'ib-3', name: 'Quantitative Aptitude (Quant)', category: 'Quant', weightage: 20, status: 'in_progress' },
-        { id: 'ib-4', name: 'Numerical & Logical Reasoning', category: 'Reasoning', weightage: 20, status: 'in_progress' },
-        { id: 'ib-5', name: 'English Language & Tier II Essay', category: 'English', weightage: 20, status: 'in_progress' }
+        { id: 'ib-1', name: 'Current Affairs & General Awareness (GK)', category: 'GK & Static', questions: 20, marks: 20, status: 'in_progress' },
+        { id: 'ib-2', name: 'General Studies (Polity, History, Geo, Economy)', category: 'GS (Polity, History, Geo, Eco)', questions: 20, marks: 20, status: 'to_study' },
+        { id: 'ib-3', name: 'Quantitative Aptitude (Quant)', category: 'Quant', questions: 20, marks: 20, status: 'in_progress' },
+        { id: 'ib-4', name: 'Numerical & Logical Reasoning', category: 'Reasoning', questions: 20, marks: 20, status: 'in_progress' },
+        { id: 'ib-5', name: 'English Language & Tier II Essay', category: 'English', questions: 20, marks: 20, status: 'in_progress' }
       ]
     }
   ],
@@ -481,6 +481,7 @@ export const PERSONAL_SEED = {
       time: 'Priority',
       tag: 'PSU Exam',
       accent: 'coral',
+      date: '2026-12-20',
       completed: false
     },
     {
@@ -505,6 +506,7 @@ export const PERSONAL_SEED = {
       time: 'Night Build',
       tag: 'AI & MCP',
       accent: 'green',
+      date: '2026-12-22',
       completed: false
     }
   ]
